@@ -4,14 +4,15 @@ ServiceHub is a PWA for centralized service status monitoring and customer suppo
 
 **Deploy pipeline, VPS layout, manual-deploy and recovery runbooks live in `docs/OPERATIONS.md`.** Read it before touching anything deploy-related (webhook listener, update.sh, PM2, prod env files, token rotation).
 
-## Version 11 isolation
+## Version 11 development
 
-The original workspace remains on `main` for current-version maintenance. Develop
-the version 11 redesign in a separate project on `version-11`; do not integrate it
-into the live UI or merge it into `main` without approval. Follow
-`docs/VERSION-11-DEVELOPMENT.md` before creating or running the second app:
-branches do not isolate databases, uploads, secrets, notifications, or background
-jobs. Version 11 development must not append notes to the production changelog.
+Develop version 11 directly here on `main`, using the approved canvas designs.
+The user explicitly abandoned the separate-branch, separate-workspace setup and
+does not require parallel current-version maintenance. Do not reinstate that
+setup or require its isolation gates before visual development.
+Do not push or deploy without explicit approval: a push to `main` triggers the
+existing VPS deployment pipeline. Do not append version 11 development notes to
+the production changelog. See `docs/VERSION-11-DEVELOPMENT.md` for context.
 
 ## Run & Operate
 

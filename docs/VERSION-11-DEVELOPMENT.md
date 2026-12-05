@@ -1,6 +1,24 @@
-# Version 11 development and current-version maintenance
+# Version 11 development
 
-## Release boundary
+## Current direction — supersedes the historical procedure below
+
+Develop version 11 immediately in this workspace on **`main`**. The user
+explicitly abandoned the separate-project and separate-branch approach and no
+longer requires parallel maintenance of the current version. Use the approved
+canvas designs, correcting responsive fit as they are integrated.
+
+Do not require the earlier separation setup or its startup gates to begin visual
+development here. Do not delete the other project or branches, reset Git history,
+change secrets, or change database connections as part of this decision.
+
+Pushing to `main` triggers the existing production deployment pipeline. Local
+development is not approval to push or deploy. Keep version 11 development notes
+out of the production rolling changelog.
+
+Everything below describes the **superseded separation approach**, retained only
+as historical context. It does not impose requirements on current development.
+
+## Historical release boundary
 
 - This original workspace stays on `main` for maintenance of the current release.
 - The proposed redesign lives in a separate Replit project on `version-11`.

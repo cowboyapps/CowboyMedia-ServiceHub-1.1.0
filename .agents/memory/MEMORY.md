@@ -59,4 +59,4 @@
 - [Missing chunks returning HTML](missing-chunks-html-fallback.md) — a 200 HTML fallback can poison page-code caches; notification page errors are not necessarily bad ticket links.
 - [Community Chat direction](community-chat-scope.md) — polish one shared conversation, not Discord-style rooms; introduce subscriber questions and mutual help in the welcome tour.
 - [Automatic Telegram imports](telegram-import-policy.md) — dedicated-account monitoring, never manual forwarding; imported posts require admin approval before customers see them.
-- [Version 11 release separation](version-11-release-separation.md) — develop the redesign separately while retaining the ability to ship current-version fixes without version 11 changes.
+- [Version 11 workspace choice](version-11-release-separation.md) — develop directly here on main; user abandoned separate branches/workspaces and parallel maintenance.
