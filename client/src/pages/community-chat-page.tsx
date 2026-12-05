@@ -221,7 +221,7 @@ function UsernameSetupDialog({ open, onComplete }: { open: boolean; onComplete: 
       <Sheet open={open} onOpenChange={() => {}}>
         <SheetContent
           side="bottom"
-          className="h-[92vh] p-0 flex flex-col rounded-t-2xl"
+          className="sh-v11-app sh-messaging-v11 h-[92dvh] p-0 flex flex-col rounded-t-2xl"
           onPointerDownOutside={(e) => e.preventDefault()}
           onEscapeKeyDown={(e) => e.preventDefault()}
           data-testid="dialog-username-setup"
@@ -240,7 +240,7 @@ function UsernameSetupDialog({ open, onComplete }: { open: boolean; onComplete: 
 
   return (
     <Dialog open={open} onOpenChange={() => {}}>
-      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md" onPointerDownOutside={(e) => e.preventDefault()} data-testid="dialog-username-setup">
+      <DialogContent className="sh-v11-app sh-messaging-v11 max-h-[88dvh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-md" onPointerDownOutside={(e) => e.preventDefault()} data-testid="dialog-username-setup">
         <DialogHeader>
           <DialogTitle data-testid="text-username-dialog-title">Set Up Community Chat</DialogTitle>
         </DialogHeader>
@@ -288,7 +288,7 @@ function NotificationSettingsPopover({ currentPref, onUpdate }: { currentPref: s
           <Settings className="w-4 h-4" />
         </button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 p-3" data-testid="popover-chat-settings">
+      <PopoverContent align="end" className="sh-v11-app sh-messaging-v11 w-72 max-w-[calc(100vw-2rem)] p-3" data-testid="popover-chat-settings">
         <div className="space-y-3">
           <div>
             <p className="text-sm font-medium">Chat Notifications</p>
@@ -347,7 +347,7 @@ function ReviewCustomerDialog({ userId, username, onClose }: { userId: string; u
 
   return (
     <Dialog open onOpenChange={onClose}>
-      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-review-customer">
+      <DialogContent className="sh-v11-app sh-messaging-v11 max-h-[88dvh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-md" data-testid="dialog-review-customer">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserSearch className="w-4 h-4 text-primary" />
@@ -431,7 +431,7 @@ function MessageActionPopup({ action, onClose, onDelete, onWarnSubmit, onBan, on
   if (action.type === "warn") {
     return (
       <Dialog open onOpenChange={() => onClose()}>
-        <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-warn-user">
+        <DialogContent className="sh-v11-app sh-messaging-v11 max-h-[88dvh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-md" data-testid="dialog-warn-user">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="w-4 h-4 text-yellow-500" />
@@ -472,7 +472,7 @@ function MessageActionPopup({ action, onClose, onDelete, onWarnSubmit, onBan, on
   if (action.type === "reply-only") {
     return (
       <Dialog open onOpenChange={() => onClose()}>
-        <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-[280px] p-0 gap-0" data-testid="dialog-reply-actions">
+        <DialogContent className="sh-v11-app sh-messaging-v11 w-[calc(100vw-2rem)] sm:max-w-[280px] p-0 gap-0" data-testid="dialog-reply-actions">
           <div className="px-4 py-3 border-b">
             <p className="text-sm font-medium truncate">{action.username}</p>
           </div>
@@ -501,7 +501,7 @@ function MessageActionPopup({ action, onClose, onDelete, onWarnSubmit, onBan, on
 
   return (
     <Dialog open onOpenChange={() => onClose()}>
-      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-[280px] p-0 gap-0" data-testid="dialog-admin-actions">
+      <DialogContent className="sh-v11-app sh-messaging-v11 w-[calc(100vw-2rem)] sm:max-w-[280px] p-0 gap-0" data-testid="dialog-admin-actions">
         <div className="px-4 py-3 border-b">
           <p className="text-sm font-medium truncate">{action.username}</p>
         </div>
@@ -641,7 +641,7 @@ function EditHistoryDialog({ messageId, onOpenChange }: { messageId: string | nu
   });
   return (
     <Dialog open={!!messageId} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md" data-testid="dialog-edit-history">
+      <DialogContent className="sh-v11-app sh-messaging-v11 max-h-[88dvh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-md" data-testid="dialog-edit-history">
         <DialogHeader>
           <DialogTitle>Edit history</DialogTitle>
         </DialogHeader>
@@ -775,7 +775,7 @@ const CommunityMessageRow = memo(function CommunityMessageRow(props: CommunityRo
           onReply={() => onReply(msg.chatUsername, msg.id)} onEdit={() => onStartEdit(msg.id)}
           onDelete={() => onDelete(msg.id)} onReact={(emoji) => onReact(msg.id, emoji)}>
         <div className="relative max-w-full min-w-0">
-          <div className={`rounded-2xl px-3 py-2${tailClass} ${isMe ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
+          <div className={`cm-v11-bubble rounded-2xl px-3 py-2${tailClass} ${isMe ? "cm-v11-own-bubble" : "bg-muted"}`}>
             {isFirstInRun && (
               <p className={`text-xs font-semibold mb-1 flex items-center gap-1 ${isMe ? "text-primary-foreground/80" : msgIsAdmin ? "text-primary" : "text-foreground/75"}`}>
                 {!isMe ? (
@@ -890,7 +890,7 @@ const CommunityMessageRow = memo(function CommunityMessageRow(props: CommunityRo
                   <ChatMessageContent
                     content={msg.content}
                     selfUsername={selfUsername}
-                    onPrimary={isMe}
+                    onPrimary={false}
                     data-testid={`text-community-msg-${msg.id}`}
                   />
                 ) : null}
@@ -1591,24 +1591,24 @@ export default function CommunityChatPage() {
 
   return (
     <div
-      className="sh-panel flex flex-col h-full bg-card rounded-xl border border-card-border overflow-hidden"
+      className="sh-panel sh-messaging-v11 flex flex-col h-full bg-card rounded-xl border border-card-border overflow-hidden"
       style={{
         overscrollBehavior: "none",
         paddingBottom: keyboardInset ? `${keyboardInset}px` : undefined,
-        transition: "padding-bottom 150ms ease-out",
+        transition: keyboardInset ? "none" : "padding-bottom 150ms ease-out",
       }}
       data-testid="community-chat-page"
     >
-      <div className="flex items-center gap-3 px-5 py-4 border-b border-border flex-shrink-0 bg-card relative">
+      <div className="cm-v11-header flex items-center gap-3 px-5 py-4 border-b border-border flex-shrink-0 bg-card relative">
         <div className="flex items-center justify-center w-9 h-9 rounded-md bg-primary/10 text-primary flex-shrink-0">
           <Users className="w-[18px] h-[18px]" />
         </div>
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-sm font-semibold" data-testid="text-community-title">Community Chat</h1>
             <Badge variant="secondary" className="text-[10px] uppercase font-bold" data-testid="badge-community-beta">Beta</Badge>
           </div>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="truncate text-xs text-muted-foreground mt-0.5" title={chatUsername || undefined}>
             Chatting as <span className="font-medium text-foreground">{chatUsername || "..."}</span>
             {isAdminUser && <Shield className="w-3 h-3 inline ml-1 text-primary" />}
           </p>
@@ -1621,7 +1621,7 @@ export default function CommunityChatPage() {
       <CommunityPinnedBanner onPreview={setDetailMessage} canManage={isAdminUser} />
       <CommunitySearch onPreview={setDetailMessage} />
 
-      <div ref={scrollContainerRef} onScroll={handleScroll} className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 sm:px-5 sm:py-5 min-h-0">
+      <div ref={scrollContainerRef} onScroll={handleScroll} className="cm-v11-history flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 sm:px-5 sm:py-5 min-h-0">
         <div ref={contentRef} className="space-y-3">
         {isLoading ? (
           <div className="space-y-6">
@@ -1630,7 +1630,7 @@ export default function CommunityChatPage() {
                 <Skeleton className="h-10 w-10 rounded-full flex-shrink-0" />
                 <div className={`space-y-2 ${i % 2 === 0 ? "items-end flex flex-col" : ""}`}>
                   <Skeleton className="h-4 w-24" />
-                  <Skeleton className="h-16 w-64 rounded-2xl" />
+                  <Skeleton className="h-16 w-48 max-w-full rounded-2xl" />
                 </div>
               </div>
             ))}
@@ -1744,8 +1744,8 @@ export default function CommunityChatPage() {
       </div>
 
       {(showNewMessagesPill || showLatest) && (
-        <div className="absolute bottom-20 left-1/2 -translate-x-1/2 z-10">
-          <Button size="sm" variant="secondary" className="rounded-full shadow-lg text-xs gap-1 px-3" onClick={() => scrollToBottom()} data-testid="button-community-new-messages">
+        <div className="relative z-10 h-0 shrink-0">
+          <Button size="sm" variant="secondary" className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full shadow-lg text-xs gap-1 px-3" onClick={() => scrollToBottom()} data-testid="button-community-new-messages">
             <ChevronDown className="w-3 h-3" />
             {unreadCount > 0 ? `${unreadCount} new message${unreadCount === 1 ? "" : "s"}` : "Latest messages"}
           </Button>
@@ -1760,7 +1760,8 @@ export default function CommunityChatPage() {
           </div>
         </div>
       ) : (
-        <div className="border-t border-border p-3 sm:p-4 flex-shrink-0 bg-card ios-input-fix">
+        <div className="cm-v11-composer border-t border-border p-3 sm:p-4 flex-shrink-0 bg-card ios-input-fix">
+          <div className="cm-v11-composer-tools">
           {typingNames.length > 0 && (
             <div className="flex items-center gap-1.5 mb-1.5 px-1" data-testid="text-typing-indicator">
               <span className="text-xs text-muted-foreground italic">
@@ -1848,6 +1849,7 @@ export default function CommunityChatPage() {
               <Button size="icon" variant="ghost" className="h-6 w-6 flex-shrink-0" onClick={() => { setPendingNewsArticle(null); pendingNewsArticleRef.current = null; }} data-testid="button-remove-pending-news-article" aria-label="Remove news article"><X className="h-3 w-3" /></Button>
             </div>
           )}
+          </div>
           <input
             ref={imageFileInputRef}
             type="file"
@@ -1930,7 +1932,7 @@ export default function CommunityChatPage() {
                   <Plus className="w-4 h-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" side="top">
+              <DropdownMenuContent className="sh-v11-app sh-messaging-v11" align="start" side="top">
                 <DropdownMenuItem
                   onSelect={() => {
                     // Defer past Radix's close/focus-restore so the programmatic

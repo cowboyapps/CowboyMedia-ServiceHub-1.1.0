@@ -75,6 +75,7 @@
 
 .ticket-v11 .ticket-v11-original > summary {
   display: flex;
+  flex-wrap: wrap;
   min-height: 42px;
   align-items: center;
   justify-content: space-between;
@@ -98,6 +99,7 @@
 .ticket-v11 .ticket-v11-original[open] > summary svg { transform: rotate(180deg); }
 .ticket-v11 .ticket-v11-original-body {
   padding: 2px 0 12px;
+  overflow-wrap: anywhere;
 }
 .ticket-v11 .ticket-v11-original-body > p:first-of-type {
   margin: 0;

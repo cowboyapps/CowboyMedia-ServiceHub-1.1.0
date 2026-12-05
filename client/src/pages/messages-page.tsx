@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useLocation, useParams } from "wouter";
+import { Link, useLocation, useParams } from "wouter";
 import { format } from "date-fns";
 import { useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
@@ -142,7 +142,7 @@ function NewConversationDialog() {
 
   const submit = (data: NewThreadData) => {
     if (!(data.body ?? "").trim() && !imageFile && !kbArticle && !newsArticle) {
-      toast({ title: "Add a message, photo, or article", variant: "destructive" });
+      toast({ title: "Add a message, file, video, or article", variant: "destructive" });
       return;
     }
     const rejection = imageFile ? privateUploadError(imageFile) : null;
@@ -181,7 +181,7 @@ function NewConversationDialog() {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogTrigger asChild><Button size="sm" data-testid="button-new-conversation"><MessageSquare className="mr-1 h-4 w-4" /> New Conversation</Button></DialogTrigger>
-      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md">
+      <DialogContent className="sh-v11-app sh-messaging-v11 max-h-[85dvh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-md">
         <DialogHeader><DialogTitle>Start Conversation</DialogTitle></DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(submit)} className="space-y-3">
@@ -218,8 +218,8 @@ function NewConversationDialog() {
                   event.target.value = "";
                 } else if (selected) setImageFile(selected);
               }} />
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" disabled={createMutation.isPending} onClick={() => fileInputRef.current?.click()} data-testid="button-new-thread-attach-image"><Paperclip className="mr-1 h-4 w-4" /> Photo</Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button type="button" variant="outline" size="sm" disabled={createMutation.isPending} onClick={() => fileInputRef.current?.click()} data-testid="button-new-thread-attach-image"><Paperclip className="mr-1 h-4 w-4" /> Attach file</Button>
               <Button type="button" variant="outline" size="sm" disabled={createMutation.isPending} onClick={() => setKbPickerOpen(true)} data-testid="button-new-thread-attach-kb"><BookOpen className="mr-1 h-4 w-4" /> Article</Button>
               <Button type="button" variant="outline" size="sm" disabled={createMutation.isPending} onClick={() => setNewsPickerOpen(true)} data-testid="button-new-thread-attach-news"><Newspaper className="mr-1 h-4 w-4" /> News</Button>
             </div>
@@ -240,32 +240,34 @@ function SectionIcon({ icon: Icon, tone }: { icon: typeof MessageSquare; tone: s
   return <span className={`inline-flex h-9 w-9 items-center justify-center rounded-md ${tone}`}><Icon className="h-[18px] w-[18px]" /></span>;
 }
 
-function ThreadRow({ thread, isAdmin, currentUserId, onOpen, onDelete, canManage }: {
-  thread: EnrichedThread; isAdmin: boolean; currentUserId?: string; onOpen: () => void; onDelete?: () => void; canManage: boolean;
+function ThreadRow({ thread, isAdmin, currentUserId, href, onDelete, canManage }: {
+  thread: EnrichedThread; isAdmin: boolean; currentUserId?: string; href: string; onDelete?: () => void; canManage: boolean;
 }) {
-  return <li onClick={onOpen} className="stagger-item group flex cursor-pointer items-center gap-3 px-5 py-3.5 hover-elevate tap-interactive" data-testid={`card-thread-${thread.id}`}>
-    {!isAdmin && <Avatar className="h-9 w-9 shrink-0"><AvatarFallback className="text-xs">{thread.adminName?.[0] || "A"}</AvatarFallback></Avatar>}
-    <div className="min-w-0 flex-1">
-      <div className="flex items-center justify-between gap-2">
-        <p className={`truncate text-sm font-medium ${thread.unreadCount > 0 ? "text-foreground" : "text-muted-foreground"}`} data-testid={`text-thread-subject-${thread.id}`}>{thread.subject}</p>
-        {thread.unreadCount > 0 && <span className="shrink-0 rounded-full bg-status-online/15 px-2 py-0.5 text-[10px] font-medium text-status-online" data-testid={`badge-thread-unread-${thread.id}`}>{thread.unreadCount} new</span>}
+  return <li className="stagger-item group flex items-center gap-3 px-5 py-3.5 hover-elevate tap-interactive" data-testid={`card-thread-${thread.id}`}>
+    <Link href={href} className="flex min-w-0 flex-1 items-center gap-3 text-inherit no-underline focus-visible:outline-none" aria-label={`Open conversation: ${thread.subject}`}>
+      {!isAdmin && <Avatar className="h-9 w-9 shrink-0"><AvatarFallback className="text-xs">{thread.adminName?.[0] || "A"}</AvatarFallback></Avatar>}
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <p className={`truncate text-sm font-medium ${thread.unreadCount > 0 ? "text-foreground" : "text-muted-foreground"}`} data-testid={`text-thread-subject-${thread.id}`}>{thread.subject}</p>
+          {thread.unreadCount > 0 && <span className="shrink-0 rounded-full bg-status-online/15 px-2 py-0.5 text-[10px] font-medium text-status-online" data-testid={`badge-thread-unread-${thread.id}`}>{thread.unreadCount} new</span>}
+        </div>
+        {!isAdmin && <p className="truncate text-xs text-muted-foreground">{thread.adminName}</p>}
+        {thread.lastMessage && <p className="mt-0.5 truncate text-xs text-muted-foreground">{thread.lastMessage.senderId === currentUserId ? "You: " : ""}{thread.lastMessage.body}</p>}
       </div>
-      {!isAdmin && <p className="truncate text-xs text-muted-foreground">{thread.adminName}</p>}
-      {thread.lastMessage && <p className="mt-0.5 truncate text-xs text-muted-foreground">{thread.lastMessage.senderId === currentUserId ? "You: " : ""}{thread.lastMessage.body}</p>}
-    </div>
-    <div className="flex shrink-0 items-center gap-2">
+      <span className="flex shrink-0 items-center gap-2">
       <span className="text-[10px] text-muted-foreground">{format(new Date(thread.lastMessage?.createdAt ?? thread.createdAt), "MMM d")}</span>
-      {isAdmin && canManage && onDelete && <div onClick={event => event.stopPropagation()}>
+      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+      </span>
+    </Link>
+    {isAdmin && canManage && onDelete && <div>
         <AlertDialog>
-          <AlertDialogTrigger asChild><Button size="icon" variant="ghost" className="h-7 w-7 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100" data-testid={`button-delete-thread-${thread.id}`}><Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" /></Button></AlertDialogTrigger>
-          <AlertDialogContent className="w-[calc(100vw-2rem)] sm:max-w-sm" onClick={event => event.stopPropagation()}>
+          <AlertDialogTrigger asChild><Button size="icon" variant="ghost" className="h-10 w-10 shrink-0" aria-label={`Delete conversation: ${thread.subject}`} data-testid={`button-delete-thread-${thread.id}`}><Trash2 className="h-3.5 w-3.5 text-muted-foreground hover:text-destructive" /></Button></AlertDialogTrigger>
+          <AlertDialogContent className="sh-v11-app sh-messaging-v11 w-[calc(100vw-2rem)] sm:max-w-sm">
             <AlertDialogHeader><AlertDialogTitle>Delete Conversation</AlertDialogTitle><AlertDialogDescription>Delete this entire conversation and all messages? This cannot be undone.</AlertDialogDescription></AlertDialogHeader>
             <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={onDelete} data-testid="button-confirm-delete-thread">Delete</AlertDialogAction></AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
       </div>}
-      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
-    </div>
   </li>;
 }
 
@@ -292,7 +294,7 @@ export default function MessagesPage() {
     onError: error => toast({ title: "Error", description: serverActionErrorMessage(error, "Couldn't delete the conversation. Please try again."), variant: "destructive" }),
   });
 
-  if (params.id) return <div className="flex h-full min-h-0 flex-col"><ThreadChatView key={params.id} threadId={params.id} onBack={() => navigate("/messages")} /></div>;
+  if (params.id) return <div className="sh-messaging-v11 flex h-full min-h-0 flex-col"><ThreadChatView key={params.id} threadId={params.id} onBack={() => navigate("/messages")} /></div>;
 
   const renderThreadList = () => {
     if (isLoading) return <section className="overflow-hidden rounded-xl border border-card-border bg-card">
@@ -309,19 +311,19 @@ export default function MessagesPage() {
       threads.forEach(thread => { if (!grouped.has(thread.customerId)) grouped.set(thread.customerId, []); grouped.get(thread.customerId)!.push(thread); });
       const groups = Array.from(grouped.entries()).sort((a, b) => Math.max(...b[1].map(t => new Date(t.lastMessageAt).getTime())) - Math.max(...a[1].map(t => new Date(t.lastMessageAt).getTime())));
       return <div className="space-y-6">{groups.map(([customerId, customerThreads]) => <section key={customerId} className="overflow-hidden rounded-xl border border-card-border bg-card">
-        <div className="flex items-center gap-2 border-b border-border px-5 py-4"><SectionIcon icon={Users} tone="bg-primary/10 text-primary" /><h4 className="text-sm font-semibold">{customerThreads[0].customerName}</h4><Badge variant="outline" className="ml-1 text-[10px]">{customerThreads.length}</Badge></div>
-        <ul className="divide-y divide-border">{customerThreads.map(thread => <ThreadRow key={thread.id} thread={thread} isAdmin currentUserId={user?.id} canManage={canManage} onOpen={() => navigate(`/messages/${thread.id}`)} onDelete={() => deleteMutation.mutate(thread.id)} />)}</ul>
+        <div className="flex items-center gap-2 border-b border-border px-5 py-4"><SectionIcon icon={Users} tone="bg-primary/10 text-primary" /><h4 className="min-w-0 flex-1 break-words text-sm font-semibold [overflow-wrap:anywhere]">{customerThreads[0].customerName}</h4><Badge variant="outline" className="ml-1 shrink-0 text-[10px]">{customerThreads.length}</Badge></div>
+         <ul className="divide-y divide-border">{customerThreads.map(thread => <ThreadRow key={thread.id} thread={thread} isAdmin currentUserId={user?.id} canManage={canManage} href={`/messages/${thread.id}`} onDelete={() => deleteMutation.mutate(thread.id)} />)}</ul>
       </section>)}</div>;
     }
     return <section className="overflow-hidden rounded-xl border border-card-border bg-card">
       <div className="flex items-center border-b border-border px-5 py-4"><h2 className="flex items-center gap-3 text-sm font-semibold"><SectionIcon icon={MessageSquare} tone="bg-primary/10 text-primary" />Conversations</h2></div>
-      <ul className="divide-y divide-border">{threads.map(thread => <ThreadRow key={thread.id} thread={thread} isAdmin={false} currentUserId={user?.id} canManage={false} onOpen={() => navigate(`/messages/${thread.id}`)} />)}</ul>
+       <ul className="divide-y divide-border">{threads.map(thread => <ThreadRow key={thread.id} thread={thread} isAdmin={false} currentUserId={user?.id} canManage={false} href={`/messages/${thread.id}`} />)}</ul>
     </section>;
   };
 
-  return <div className="sh-page space-y-6">
+  return <div className="sh-page sh-messaging-v11 space-y-6">
     <ThreadListSync />
-    <div className="flex items-start justify-between gap-2"><div><h1 className="text-2xl font-bold" data-testid="text-messages-title">Messages</h1><p className="mt-1 text-sm text-muted-foreground">{isAdmin ? "Conversations with customers" : "Conversations with the support team"}</p></div>{canManage && <NewConversationDialog />}</div>
+    <div className="pm-v11-list-heading flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><p className="mb-1 font-mono text-[10px] uppercase tracking-[.15em] text-primary">Private conversations</p><h1 className="text-2xl font-bold" data-testid="text-messages-title">Messages</h1><p className="mt-1 text-sm text-muted-foreground">{isAdmin ? "Conversations with customers" : "Conversations with the support team"}</p></div>{canManage && <NewConversationDialog />}</div>
     {renderThreadList()}
     {!isAdmin && !!legacyMessages?.length && <section className="mt-6 overflow-hidden rounded-xl border border-card-border bg-card">
       <div className="flex items-center border-b border-border px-5 py-4"><h2 className="flex items-center gap-3 text-sm font-semibold"><SectionIcon icon={Inbox} tone="bg-secondary/20 text-secondary-foreground" />Previous Messages</h2></div>

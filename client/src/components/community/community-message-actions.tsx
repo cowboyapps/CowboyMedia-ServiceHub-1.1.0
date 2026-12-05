@@ -116,7 +116,7 @@ export function CommunityMessageActions({
               <MoreHorizontal className="h-4 w-4" />
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-52" data-testid={`menu-message-actions-${id}`}
+          <DropdownMenuContent align="end" className="sh-v11-app sh-messaging-v11 w-52" data-testid={`menu-message-actions-${id}`}
             onCloseAutoFocus={(event) => {
               if (!afterClose.current) return;
               event.preventDefault();

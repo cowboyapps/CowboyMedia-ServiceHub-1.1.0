@@ -396,7 +396,7 @@ export function ThreadChatView({ threadId, onBack }: { threadId: string; onBack:
               {msg.readAt ? <CheckCheck className="h-3 w-3 text-primary" /> : <Check className="h-3 w-3" />}{msg.readAt ? "Read" : msg.deliveredAt ? "Delivered" : "Sent"}
             </span>}
           </p>}>
-            <div className={`rounded-2xl border px-3 py-2.5 text-[14px] leading-relaxed shadow-sm ${own ? "border-primary bg-primary text-primary-foreground" : "border-card-border bg-card text-card-foreground"}`} style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}>
+            <div className={`rounded-2xl border px-3 py-2.5 text-[14px] leading-relaxed shadow-sm ${own ? "pm-v11-own-bubble" : "border-card-border bg-card text-card-foreground"}`} style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}>
               {msg.body && <MessageBody id={msg.id} message={msg.body} />}
               {media && <TicketAttachment media={media} onOpen={setViewingMedia} />}
               {msg.kbArticle && <a href={`/knowledge/${msg.kbArticle.slug}`} className="mt-2 flex items-center gap-2 rounded-lg border border-current/15 bg-background/20 p-2 text-xs underline"><BookOpen className="h-4 w-4 shrink-0" /><span className="truncate">{msg.kbArticle.title}</span></a>}
@@ -429,11 +429,11 @@ export function ThreadChatView({ threadId, onBack }: { threadId: string; onBack:
             messageRows}
         </div>
       </div>
-      {showLatest && <div className="absolute bottom-[5.4rem] left-1/2 z-10 -translate-x-1/2">
-        <Button size="sm" variant="secondary" className="rounded-full shadow-md" onClick={jumpToLatest} data-testid="button-new-messages-pill"><ArrowDown className="mr-1 h-3.5 w-3.5" />{hasNewMessages ? "New messages" : "Latest"}</Button>
+      {showLatest && <div className="relative z-10 h-0 shrink-0">
+        <Button size="sm" variant="secondary" className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full shadow-md" onClick={jumpToLatest} data-testid="button-new-messages-pill"><ArrowDown className="mr-1 h-3.5 w-3.5" />{hasNewMessages ? "New messages" : "Latest"}</Button>
       </div>}
       <footer ref={composerRootRef} className="shrink-0 border-t border-border bg-card px-3 pb-[max(.75rem,env(safe-area-inset-bottom))] pt-2.5 sm:px-4">
-        <div ref={composerToolsRef}>
+        <div ref={composerToolsRef} className="overflow-y-auto overscroll-contain">
         {sendMutation.isPending && <p role="status" className="mb-1 text-xs text-muted-foreground">
           {uploadProgress === 100 ? "Saving message…" : file && uploadProgress !== null ? `Uploading ${uploadProgress}%` : "Sending message…"}
         </p>}
@@ -445,7 +445,7 @@ export function ThreadChatView({ threadId, onBack }: { threadId: string; onBack:
         </div>}
         {file && <p className="mb-1 text-[11px] text-muted-foreground">{PRIVATE_UPLOAD_LIMIT_LABEL}</p>}
         </div>
-        <div className="flex items-end gap-1.5">
+        <div className="pm-v11-composer-row flex items-end gap-1.5">
           <input ref={fileInputRef} type="file" className="hidden" onChange={event => onFile(event.target.files?.[0])} data-testid="input-thread-file" />
           <Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" aria-label="Attach file" title="Attach a file" disabled={sendMutation.isPending} onPointerDown={preserveComposerFocus} onMouseDown={preserveComposerFocus} onClick={() => fileInputRef.current?.click()} data-testid="button-attach-thread-image"><Paperclip className="h-4 w-4" /></Button>
           {isAdmin && <Button type="button" size="icon" variant="ghost" className="h-9 w-9 shrink-0" aria-label="Attach knowledge article" title="Link a knowledge base article" disabled={sendMutation.isPending} onPointerDown={preserveComposerFocus} onMouseDown={preserveComposerFocus} onClick={() => setPickerOpen(true)} data-testid="button-attach-thread-kb"><BookOpen className="h-4 w-4" /></Button>}
@@ -460,7 +460,7 @@ export function ThreadChatView({ threadId, onBack }: { threadId: string; onBack:
       </footer>
       {editing && <EditTicketMessageDialog ticketId={threadId} apiBase={messageBase} queryKey={key} privateMessage message={{ id: editing.id, message: editing.body, imageUrl: editing.imageUrl, kbArticleSlug: editing.kbArticleSlug ?? editing.kbArticle?.slug, newsArticleId: editing.newsArticleId }} onClose={() => setEditing(null)} />}
       <AlertDialog open={!!deleting} onOpenChange={open => { if (!open && !removeMutation.isPending) setDeleting(null); }}>
-        <AlertDialogContent data-testid="dialog-delete-private-message">
+        <AlertDialogContent className="sh-v11-app sh-messaging-v11" data-testid="dialog-delete-private-message">
           <AlertDialogHeader><AlertDialogTitle>Delete for everyone?</AlertDialogTitle><AlertDialogDescription>This message will be removed for everyone in this conversation. This can’t be undone.</AlertDialogDescription></AlertDialogHeader>
           <AlertDialogFooter><AlertDialogCancel disabled={removeMutation.isPending}>Cancel</AlertDialogCancel><AlertDialogAction disabled={removeMutation.isPending} onClick={event => { event.preventDefault(); if (deleting) removeMutation.mutate(deleting.id); }} data-testid="button-confirm-delete-private-message">{removeMutation.isPending ? "Deleting…" : "Delete message"}</AlertDialogAction></AlertDialogFooter>
         </AlertDialogContent>

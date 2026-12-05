@@ -11,7 +11,7 @@ type CommunityDetailMessage = CommunityMessage & { newsArticleId?: string | null
 export function CommunityMessageDetail({ message, onClose }: { message: CommunityDetailMessage | null; onClose: () => void }) {
   return (
     <Dialog open={!!message} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-h-[88dvh] w-[calc(100vw-1.5rem)] overflow-y-auto sm:max-w-lg" data-testid="dialog-community-message-detail">
+      <DialogContent className="sh-v11-app sh-messaging-v11 max-h-[88dvh] w-[calc(100vw-1.5rem)] overflow-y-auto [overflow-wrap:anywhere] sm:max-w-lg" data-testid="dialog-community-message-detail">
         <DialogHeader>
           <DialogTitle>Message detail</DialogTitle>
         </DialogHeader>

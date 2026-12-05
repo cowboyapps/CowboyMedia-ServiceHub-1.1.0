@@ -399,6 +399,9 @@ test("customer at /messages never sees the admin-only tools", async () => {
     // Sanity: the page rendered the customer's own thread.
     assert.ok(has("text-messages-title"), "messages page rendered");
     assert.ok(has(`card-thread-${THREAD_ID}`), "customer sees their thread");
+    const link = h.container.querySelector<HTMLAnchorElement>(`[data-testid="card-thread-${THREAD_ID}"] a`);
+    assert.equal(link?.getAttribute("href"), `/messages/${THREAD_ID}`, "conversation uses a keyboard-accessible real link");
+    assert.match(link?.getAttribute("aria-label") ?? "", /Open conversation/);
 
     // Admin-only tools must be absent.
     assert.equal(has("button-new-conversation"), false, "no New Conversation button for customer");
@@ -415,6 +418,9 @@ test("admin at /messages sees the admin-only tools", async () => {
     assert.ok(has("text-messages-title"), "messages page rendered");
     assert.ok(has("button-new-conversation"), "admin sees New Conversation button");
     assert.ok(has(`button-delete-thread-${THREAD_ID}`), "admin sees delete-thread button");
+    const row = h.container.querySelector(`[data-testid="card-thread-${THREAD_ID}"]`)!;
+    assert.equal(row.querySelector("a button"), null, "deletion is not nested in the navigation link");
+    assert.match(row.querySelector(`[data-testid="button-delete-thread-${THREAD_ID}"]`)?.getAttribute("aria-label") ?? "", /Delete conversation/);
     assert.ok(has("card-legacy-sent-sent-1"), "admin sees Legacy Sent Messages card");
   } finally {
     h.cleanup();

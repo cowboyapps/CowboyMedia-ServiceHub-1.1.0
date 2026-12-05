@@ -54,7 +54,7 @@ export function CommunitySearch({ onPreview }: { onPreview: (message: CommunityM
           </div>
           {term.length > 0 && term.length < 2 && <p className="pl-6 text-xs text-muted-foreground">Enter at least 2 characters.</p>}
           {valid && (
-            <div className="max-h-64 space-y-1 overflow-y-auto pl-6" aria-live="polite" data-testid="community-search-results">
+            <div className="max-h-[min(16rem,28dvh)] space-y-1 overflow-y-auto overscroll-contain pl-6" aria-live="polite" data-testid="community-search-results">
               {search.isLoading ? <div className="space-y-2 py-1" aria-label="Loading search results">
                 <Skeleton className="h-12 w-full" /><Skeleton className="h-12 w-full" />
               </div> : search.isError ? (
@@ -70,7 +70,7 @@ export function CommunitySearch({ onPreview }: { onPreview: (message: CommunityM
                       data-testid={`community-search-result-${item.id}`}>
                       {item.imageUrl && <ImageIcon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-label="Has photo" />}
                       <span className="min-w-0 flex-1">
-                        <span className="flex items-center gap-2 text-xs">
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                           <strong className="truncate">{item.chatUsername}</strong>
                           <time className="shrink-0 text-muted-foreground">{new Date(item.createdAt).toLocaleString()}</time>
                         </span>

@@ -35,13 +35,13 @@ export function CommunityPinnedBanner({ onPreview, canManage = false }: { onPrev
   const message = query.data?.message;
   if (!message) return null;
   return (
-    <div className="flex items-center gap-1 pr-3 sm:pr-4">
+    <div className="flex shrink-0 items-center gap-1 pr-3 sm:pr-4">
     <button type="button" onClick={() => onPreview(message)}
       className="ml-3 mt-2 flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-primary/20 bg-primary/[0.06] px-3 py-2 text-left hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:ml-4"
       aria-label={`Open pinned message from ${message.chatUsername}`} data-testid="community-pinned-banner">
       <Pin className="h-4 w-4 shrink-0 text-primary" />
       <span className="min-w-0 flex-1">
-        <span className="block text-[10px] font-semibold uppercase tracking-wide text-primary">Pinned message · {message.chatUsername}</span>
+        <span className="block truncate text-[10px] font-semibold uppercase tracking-wide text-primary">Pinned message · {message.chatUsername}</span>
         <span className="block truncate text-xs text-foreground/80">{message.content || (message.imageUrl ? "Photo" : message.newsArticleId ? "News article" : message.kbArticleSlug ? "Knowledge Base article" : "Message")}</span>
       </span>
       <span className="shrink-0 text-xs font-medium text-primary">View</span>

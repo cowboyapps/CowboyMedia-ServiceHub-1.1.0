@@ -1,0 +1,236 @@
+/* Messaging v11: approved navy canvas, quiet teal structure, and ticket-like
+   message surfaces. Scoped to the three live messaging views only. */
+.sh-messaging-v11 {
+  --msg-own: hsl(var(--primary) / .105);
+  --msg-own-edge: hsl(var(--primary) / .24);
+  width: 100%;
+  min-width: 0;
+  color: hsl(var(--foreground));
+}
+
+.sh-page.sh-messaging-v11,
+.sh-messaging-v11:has(> [data-testid="thread-chat-view"]),
+.sh-messaging-v11[data-testid="community-chat-page"] {
+  max-width: 900px;
+  margin-inline: auto;
+  min-height: 0;
+}
+.sh-page.sh-messaging-v11 > section,
+.sh-page.sh-messaging-v11 > div > section {
+  border-radius: 13px;
+  border-color: hsl(var(--border) / .85);
+  box-shadow: none;
+}
+.sh-messaging-v11 .pm-v11-list-heading h1 {
+  font-size: clamp(22px, 3vw, 28px);
+  letter-spacing: -.035em;
+}
+
+.sh-messaging-v11 :is(a, button, textarea, [role="button"]):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+.sh-messaging-v11:is([data-testid="thread-chat-view"], [data-testid="community-chat-page"]),
+.sh-messaging-v11 [data-testid="thread-chat-view"],
+.sh-messaging-v11 [data-testid="community-chat-page"] {
+  border-color: hsl(var(--border) / .82);
+  border-radius: 13px;
+  background: hsl(var(--card) / .68);
+  box-shadow: 0 8px 26px hsl(var(--foreground) / .035);
+}
+
+.sh-messaging-v11 [data-testid="thread-chat-view"] > header,
+.sh-messaging-v11[data-testid="community-chat-page"] > :first-child,
+.sh-messaging-v11 [data-testid="community-chat-page"] > :first-child {
+  border-color: hsl(var(--border) / .78);
+  background: hsl(var(--card) / .92);
+}
+
+.sh-messaging-v11 [data-testid="thread-message-list"],
+.sh-messaging-v11[data-testid="community-chat-page"] > [class*="overflow-y-auto"],
+.sh-messaging-v11 [data-testid="community-chat-page"] > [class*="overflow-y-auto"] {
+  overscroll-behavior: contain;
+}
+
+.sh-messaging-v11 .pm-v11-own-bubble,
+.sh-messaging-v11 .cm-v11-own-bubble {
+  border: 1px solid var(--msg-own-edge) !important;
+  background: var(--msg-own) !important;
+  color: hsl(var(--foreground)) !important;
+  box-shadow: none !important;
+}
+
+.sh-messaging-v11 .pm-v11-own-bubble :is(a, blockquote, [class*="text-primary-foreground"]),
+.sh-messaging-v11 .cm-v11-own-bubble :is(a, blockquote, [class*="text-primary-foreground"]) {
+  color: hsl(var(--foreground)) !important;
+}
+
+.sh-messaging-v11 .pm-v11-own-bubble a,
+.sh-messaging-v11 .cm-v11-own-bubble a {
+  text-decoration-color: hsl(var(--primary) / .65);
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.sh-messaging-v11 [data-testid^="community-message-"] > .flex {
+  align-items: flex-end;
+}
+
+.sh-messaging-v11 [data-testid^="community-message-"] [class*="rounded-2xl"] {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.sh-messaging-v11 [data-testid^="community-message-"] [class*="bg-primary-foreground/10"],
+.sh-messaging-v11 [data-testid^="community-message-"] [class*="bg-primary-foreground/10"] :is(p, span) {
+  color: hsl(var(--foreground)) !important;
+  background-color: hsl(var(--background) / .62);
+}
+
+.sh-messaging-v11 [data-testid^="message-"] .text-muted-foreground,
+.sh-messaging-v11 [data-testid^="community-message-"] .text-muted-foreground {
+  color: hsl(var(--muted-foreground));
+}
+
+.sh-messaging-v11 [data-testid="thread-message-list"] > div > div,
+.sh-messaging-v11 [data-testid="community-chat-page"] [data-testid^="community-message-"] {
+  scroll-margin-block: 12px;
+}
+
+.sh-messaging-v11 [data-testid="toolbar-formatting"] button,
+.sh-messaging-v11 [data-testid^="button-remove-pending-"],
+.sh-messaging-v11 [data-testid="button-cancel-reply"] {
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.sh-messaging-v11 .pm-v11-composer-row {
+  min-width: 0;
+}
+.sh-messaging-v11 .pm-v11-composer-row textarea {
+  min-width: 0;
+}
+.sh-messaging-v11 .pm-v11-composer-row > button:last-child {
+  margin-left: auto;
+}
+.sh-messaging-v11 :is(.cm-v11-bubble, [data-testid^="message-"] .rounded-2xl) {
+  border-radius: 13px;
+  box-shadow: none;
+}
+.sh-messaging-v11 .cm-v11-bubble:not(.cm-v11-own-bubble) {
+  border: 1px solid hsl(var(--border) / .8);
+  background: hsl(var(--card));
+}
+.sh-messaging-v11 .cm-v11-history {
+  background: hsl(var(--background) / .35);
+}
+.sh-messaging-v11 .cm-v11-composer-tools {
+  max-height: min(180px, 24dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.sh-messaging-v11 [data-testid="toolbar-formatting"] {
+  margin-bottom: 4px;
+}
+.sh-messaging-v11 [data-testid^="button-message-actions-"],
+.sh-messaging-v11 [data-testid="button-composer-attach-menu"],
+.sh-messaging-v11 [data-testid="button-send-community-message"],
+.sh-messaging-v11 [data-testid="button-thread-back"] {
+  min-width: 40px;
+  min-height: 40px;
+}
+.sh-messaging-v11 [data-testid="input-community-message"] {
+  min-width: 0;
+}
+.sh-messaging-v11 [data-testid="button-new-messages-pill"],
+.sh-messaging-v11 [data-testid="button-community-new-messages"] {
+  max-width: calc(100vw - 48px);
+  border: 1px solid hsl(var(--primary) / .3);
+  background: hsl(var(--card));
+  color: hsl(var(--primary));
+}
+
+.sh-messaging-v11 [data-testid^="card-thread-"] {
+  min-height: 68px;
+  transition: background-color 130ms ease;
+}
+.sh-messaging-v11 [data-testid^="card-thread-"]:hover {
+  background-color: hsl(var(--primary) / .045);
+}
+
+.sh-messaging-v11 :is([data-testid="thread-message-list"], [data-testid="community-chat-page"] [class*="overflow-y-auto"]) img {
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  .sh-messaging-v11 .cm-v11-header {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .sh-messaging-v11 [data-testid^="card-thread-"] {
+    padding: 12px;
+    gap: 8px;
+  }
+  .sh-messaging-v11 [data-testid="input-community-message"] {
+    font-size: 16px;
+  }
+  .sh-messaging-v11 [data-testid="thread-chat-view"] {
+    border-radius: 11px;
+  }
+  .sh-messaging-v11 .pm-v11-composer-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sh-messaging-v11 .pm-v11-composer-row textarea {
+    order: -1;
+    flex: 1 0 100%;
+    width: 100%;
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .sh-messaging-v11 .pm-v11-composer-row > button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .sh-messaging-v11 [data-testid="thread-chat-view"] > header {
+    min-height: 40px;
+    padding-block: 3px;
+  }
+  .sh-messaging-v11 [data-testid="thread-chat-view"] > footer {
+    padding-block: 5px;
+  }
+  .sh-messaging-v11:is([data-testid="community-chat-page"]) > :first-child {
+    padding-block: 6px;
+  }
+  .sh-messaging-v11 .cm-v11-composer {
+    padding-block: 4px;
+  }
+  .sh-messaging-v11 [data-testid="toolbar-formatting"] button {
+    min-width: 36px;
+    min-height: 32px;
+  }
+  .sh-messaging-v11 .cm-v11-composer-tools {
+    max-height: 18dvh;
+  }
+  .sh-messaging-v11 [data-testid="input-community-message"] {
+    max-height: min(120px, 20dvh);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-messaging-v11 *,
+  .sh-messaging-v11 *::before,
+  .sh-messaging-v11 *::after {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
