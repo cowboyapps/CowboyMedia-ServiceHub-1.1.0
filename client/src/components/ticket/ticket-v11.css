@@ -1,0 +1,235 @@
+/*
+ * Approved ServiceHub v11 ticket conversation presentation.
+ * Intentionally scoped to the live ticket view; this does not alter shared
+ * chat, composer, or application theme tokens.
+ */
+.ticket-v11 {
+  --ticket-v11-own: hsl(var(--primary) / 0.105);
+  --ticket-v11-own-border: hsl(var(--primary) / 0.24);
+  --ticket-v11-surface: hsl(var(--card));
+  --ticket-v11-edge: hsl(var(--border));
+  --ticket-v11-muted: hsl(var(--muted-foreground));
+  width: 100%;
+  max-width: 900px;
+  margin-inline: auto;
+  background: hsl(var(--background));
+}
+
+.ticket-v11 .ticket-conversation-header {
+  min-height: 48px !important;
+  padding-bottom: 8px;
+  margin-bottom: 0;
+  gap: 8px;
+  border-color: hsl(var(--border) / .78);
+}
+
+.ticket-v11 .ticket-v11-title {
+  min-width: 0;
+  flex: 1;
+  font-size: 15px;
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -.02em;
+}
+
+.ticket-v11 .ticket-v11-meta {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 2px 8px;
+  border-bottom: 1px solid hsl(var(--border) / .68);
+  color: var(--ticket-v11-muted);
+  font-size: 11px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.ticket-v11 .ticket-v11-meta .ticket-v11-meta-spacer { flex: 1; }
+.ticket-v11 .ticket-v11-meta-id {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  max-width: 90px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-v11 .ticket-v11-meta .rounded-full {
+  padding: 3px 8px;
+  font-size: 10px;
+}
+
+.ticket-v11 .ticket-v11-conversation {
+  border-radius: 13px;
+  border-color: hsl(var(--border) / .82);
+  background: hsl(var(--card) / .54);
+  box-shadow: 0 8px 26px hsl(var(--foreground) / .035);
+}
+
+.ticket-v11 .ticket-v11-original {
+  margin: 0 16px;
+  border-bottom: 1px solid hsl(var(--border) / .74);
+}
+
+.ticket-v11 .ticket-v11-original > summary {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: hsl(var(--primary));
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+.ticket-v11 .ticket-v11-original > summary::-webkit-details-marker { display: none; }
+.ticket-v11 .ticket-v11-original > summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ticket-v11-muted);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.ticket-v11 .ticket-v11-original[open] > summary svg { transform: rotate(180deg); }
+.ticket-v11 .ticket-v11-original-body {
+  padding: 2px 0 12px;
+}
+.ticket-v11 .ticket-v11-original-body > p:first-of-type {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.52;
+}
+.ticket-v11 .ticket-v11-original-body > p:last-child {
+  margin: 8px 0 0;
+  color: var(--ticket-v11-muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.ticket-v11 .ticket-v11-message-list {
+  padding: 10px 16px 18px;
+}
+.ticket-v11 .ticket-v11-message-list > div {
+  font-size: 14px;
+}
+
+.ticket-v11 .ticket-v11-message {
+  margin-block: 12px;
+  gap: 8px;
+  align-items: flex-start;
+}
+.ticket-v11 [data-testid^="button-avatar-msg-"] {
+  margin-top: 2px;
+}
+.ticket-v11 .ticket-v11-avatar {
+  width: 29px !important;
+  height: 29px !important;
+  border-radius: 10px !important;
+  border-color: hsl(var(--border) / .8);
+  box-shadow: none;
+}
+.ticket-v11 .ticket-v11-avatar > span {
+  font-size: 10px;
+  font-weight: 750;
+}
+.ticket-v11 .ticket-v11-avatar-spacer { width: 29px; }
+.ticket-v11 .ticket-v11-message-body {
+  max-width: min(84%, 680px);
+  min-width: 0;
+}
+.ticket-v11 [data-testid^="text-chat-sender-"] {
+  margin-bottom: 4px;
+}
+.ticket-v11 [data-testid^="text-chat-sender-"] p,
+.ticket-v11 [data-testid^="text-chat-sender-"] button {
+  font-size: 11px;
+  font-weight: 750;
+}
+.ticket-v11 [data-testid^="text-chat-sender-"] p.text-muted-foreground {
+  margin-top: 1px;
+  font-size: 10px;
+  font-weight: 500;
+}
+.ticket-v11 .ticket-v11-bubble {
+  padding: 10px 12px !important;
+  border-radius: 13px 13px 13px 4px !important;
+  box-shadow: none !important;
+  font-size: 14px !important;
+  line-height: 1.53 !important;
+}
+.ticket-v11 .ticket-v11-message[data-own="true"]:not([data-send-state="failed"]) .ticket-v11-bubble {
+  border-color: var(--ticket-v11-own-border) !important;
+  border-radius: 13px 13px 4px 13px !important;
+  background: var(--ticket-v11-own) !important;
+  color: hsl(var(--foreground)) !important;
+}
+.ticket-v11 [data-testid^="message-"] .text-muted-foreground {
+  font-size: 11px;
+}
+.ticket-v11 [data-testid^="date-separator-"] span {
+  font-size: 11px;
+  padding-inline: 5px;
+}
+
+.ticket-v11 [data-testid="composer-container"] {
+  border-top-color: hsl(var(--border) / .78);
+  padding: 9px 12px 10px;
+}
+.ticket-v11 [data-testid="composer-container"][data-composer-mode="reply"] {
+  background: hsl(var(--card) / .94);
+}
+.ticket-v11 textarea[data-testid="input-message"] {
+  min-height: 52px;
+  max-height: 130px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.ticket-v11 [data-composer-mode="reply"] textarea[data-testid="input-message"] {
+  border-color: hsl(var(--input));
+  background: hsl(var(--background) / .7);
+}
+.ticket-v11 [data-testid="button-composer-attach-menu"],
+.ticket-v11 [data-testid="button-send-message"] {
+  height: 40px;
+  width: 40px;
+  border-radius: 12px;
+}
+.ticket-v11 [data-testid="button-send-message"] {
+  box-shadow: none;
+}
+
+.ticket-v11 [data-testid="ticket-history-region"] > [class*="absolute bottom-2"] button {
+  border: 1px solid hsl(var(--border));
+  box-shadow: 0 5px 16px hsl(var(--foreground) / .1);
+}
+
+@media (max-width: 767px) {
+  .ticket-v11 { padding-inline: 12px !important; padding-top: 6px !important; }
+  .ticket-v11 .ticket-v11-conversation { border-radius: 12px; }
+  .ticket-v11 .ticket-v11-original { margin-inline: 13px; }
+  .ticket-v11 .ticket-v11-message-list { padding-inline: 12px; }
+  .ticket-v11 .ticket-v11-message-body { max-width: 86%; }
+  /* Prevent iOS from zooming the page when the reply field gains focus. */
+  .ticket-v11 textarea[data-testid="input-message"] { font-size: 16px; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .ticket-v11 { max-width: 980px; padding-inline: 14px !important; padding-top: 0 !important; }
+  .ticket-v11 .ticket-v11-meta { display: none; }
+  .ticket-v11 .ticket-conversation-header { min-height: 38px !important; }
+  .ticket-v11 [data-testid="composer-container"] { padding-top: 5px; }
+  .ticket-v11 textarea[data-testid="input-message"] { min-height: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket-v11 *, .ticket-v11 *::before, .ticket-v11 *::after { scroll-behavior: auto !important; }
+}

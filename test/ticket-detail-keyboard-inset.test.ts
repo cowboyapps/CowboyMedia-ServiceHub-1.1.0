@@ -271,6 +271,26 @@ for (const admin of [false, true]) {
       const pane = container.querySelector<HTMLElement>('[data-testid="ticket-message-scroll"]')!;
       const editor = container.querySelector<HTMLTextAreaElement>('[data-testid="input-message"]')!;
       assert.ok(pane && editor);
+      assert.ok(container.querySelector(".ticket-v11"), "approved ticket styling is scoped to the real page");
+      assert.ok(editor.closest('[data-testid="composer-container"]')?.parentElement?.querySelector('[data-testid="ticket-history-region"]'),
+        "composer keeps its flex panel parent so resizing can measure the available conversation height");
+      const original = pane.querySelector<HTMLDetailsElement>('[data-testid="ticket-original-request"]')!;
+      assert.ok(original.open, "original request starts expanded");
+      assert.equal(original.querySelector('[data-testid="text-ticket-description"]')?.textContent, TICKET.description);
+      const summary = original.querySelector<HTMLElement>("summary")!;
+      await act(async () => summary.click());
+      assert.equal(original.open, false, "original request can collapse without hiding conversation history");
+      assert.equal(pane.querySelectorAll(".ticket-v11-message").length, 12, "all real messages remain available, not just mockup's last two");
+      await act(async () => summary.click());
+      assert.ok(original.open);
+      const composer = container.querySelector<HTMLElement>('[data-testid="composer-container"]')!;
+      assert.equal(composer.dataset.composerMode, "reply");
+      if (admin) {
+        await act(async () => container.querySelector<HTMLButtonElement>('[data-testid="tab-composer-internal"]')!.click());
+        assert.equal(composer.dataset.composerMode, "internal", "private notes retain their distinct warning appearance");
+        await act(async () => container.querySelector<HTMLButtonElement>('[data-testid="tab-composer-reply"]')!.click());
+        assert.equal(composer.dataset.composerMode, "reply");
+      }
       let viewport = 200, top = 0, mediaGrowth = 0;
       const height = () => 100 + pane.querySelectorAll('[data-testid^="message-old-"],[data-testid^="message-optimistic-"],[data-testid^="message-saved-"]').length * 100 + mediaGrowth;
       Object.defineProperties(pane, {
@@ -316,6 +336,9 @@ for (const admin of [false, true]) {
         await act(async () => { pendingReply!(jsonResponse(saved)); pendingReply = undefined; });
         await flush();
         assert.ok(pane.querySelector(`[data-testid="message-${saved.id}"]`));
+        assert.equal(pane.querySelector(`[data-testid="message-${saved.id}"]`)?.getAttribute("data-own"), "true");
+        assert.equal(pane.querySelector(`[data-testid="message-${saved.id}"]`)?.getAttribute("data-send-state"), "sent");
+        assert.ok(pane.querySelector(`[data-testid="message-${saved.id}"] [aria-label="Sent to server"]`), "real send receipt remains visible");
         assert.equal(pane.querySelectorAll('[data-testid^="message-optimistic-"]').length, 0);
         mediaGrowth += 150;
         await act(async () => pane.querySelector("img")?.dispatchEvent(new window.Event("load")));

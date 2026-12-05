@@ -291,6 +291,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
       ref={containerRef}
       className={`border-t flex flex-col min-h-0 max-h-full flex-shrink-0 overflow-hidden ${isInternal ? "bg-amber-50/40 dark:bg-amber-950/20" : "bg-card"}`}
       data-testid="composer-container"
+      data-composer-mode={isInternal ? "internal" : "reply"}
     >
       <div ref={toolsRef} className="min-h-0 overflow-y-auto overscroll-contain" data-testid="composer-tools">
       {isAdmin && canReply && (

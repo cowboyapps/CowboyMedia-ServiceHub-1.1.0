@@ -398,7 +398,7 @@ const TicketMessageRow = memo(function TicketMessageRow(props: TicketRowProps) {
           </div>
         </div>
       ) : (
-        <div className={`flex gap-2 ${isMe ? "flex-row-reverse" : ""}`} data-testid={`message-${msg.id}`}>
+        <div className={`ticket-v11-message flex gap-2 ${isMe ? "flex-row-reverse" : ""}`} data-own={isMe} data-send-state={isFailed ? "failed" : isSending ? "sending" : "sent"} data-testid={`message-${msg.id}`}>
           {isFirstInRun ? (
             <button
               type="button"
@@ -407,7 +407,7 @@ const TicketMessageRow = memo(function TicketMessageRow(props: TicketRowProps) {
               className={`flex-shrink-0 mt-0.5 rounded-full ${isMe ? "" : "hover:opacity-80 transition-opacity"}`}
               data-testid={`button-avatar-msg-${msg.id}`}
             >
-                  <Avatar className="w-8 h-8 sm:w-10 sm:h-10 border border-border shadow-sm">
+                  <Avatar className="ticket-v11-avatar w-8 h-8 sm:w-10 sm:h-10 border border-border shadow-sm">
                 {isMe ? (
                   userAvatarUrl && <AvatarImage src={userAvatarUrl} alt={userFullName} className="object-cover" />
                 ) : (
@@ -419,9 +419,9 @@ const TicketMessageRow = memo(function TicketMessageRow(props: TicketRowProps) {
               </Avatar>
             </button>
           ) : (
-            <div className="w-7 sm:w-8 flex-shrink-0" aria-hidden="true" />
+            <div className="ticket-v11-avatar-spacer w-7 sm:w-8 flex-shrink-0" aria-hidden="true" />
           )}
-          <div className={`max-w-[80%] sm:max-w-[70%] min-w-0 space-y-0.5 ${isMe ? "items-end" : ""}`}>
+          <div className={`ticket-v11-message-body max-w-[80%] sm:max-w-[70%] min-w-0 space-y-0.5 ${isMe ? "items-end" : ""}`}>
             {isFirstInRun && (
               <div className={isMe ? "text-right" : ""} data-testid={`text-chat-sender-${msg.id}`}>
                 {isMe ? (
@@ -457,7 +457,7 @@ const TicketMessageRow = memo(function TicketMessageRow(props: TicketRowProps) {
               )}
             >
               <div
-                className={`rounded-2xl p-3 sm:p-4 text-[15px] leading-relaxed whitespace-pre-wrap overflow-hidden shadow-sm border${tailClass} ${
+                className={`ticket-v11-bubble rounded-2xl p-3 sm:p-4 text-[15px] leading-relaxed whitespace-pre-wrap overflow-hidden shadow-sm border${tailClass} ${
                   isFailed
                     ? "bg-red-50 dark:bg-red-950/20 border-red-200 dark:border-red-900/50 text-red-900 dark:text-red-200"
                     : isSending
@@ -475,9 +475,9 @@ const TicketMessageRow = memo(function TicketMessageRow(props: TicketRowProps) {
                   <PendingTicketAttachment file={optimisticData.imageFile} />
                 )}
                 {(msg.kbArticle || (optimisticData as any)?.kbArticle) && (
-                  <KbArticleCard article={(msg.kbArticle ?? (optimisticData as any)?.kbArticle)!} msgId={msg.id} onBubble />
+                  <KbArticleCard article={(msg.kbArticle ?? (optimisticData as any)?.kbArticle)!} msgId={msg.id} />
                 )}
-                {(msg.newsArticleId || optimisticData?.newsArticleId) && <NewsArticleCard id={msg.newsArticleId ?? optimisticData?.newsArticleId!} article={msg.newsArticle ?? optimisticData?.newsArticle} messageId={msg.id} onBubble />}
+                {(msg.newsArticleId || optimisticData?.newsArticleId) && <NewsArticleCard id={msg.newsArticleId ?? optimisticData?.newsArticleId!} article={msg.newsArticle ?? optimisticData?.newsArticle} messageId={msg.id} />}
               </div>
               <div className={`flex items-center gap-1.5 ${isMe ? "justify-end" : ""}`}>
                 {isSending && (
@@ -1240,7 +1240,7 @@ export default function TicketDetail() {
 
   return (
     <div
-      className="flex flex-col flex-1 min-h-0 overflow-hidden px-3 pt-2 sm:px-6 sm:pt-3"
+      className="ticket-v11 flex flex-col flex-1 min-h-0 overflow-hidden px-3 pt-2 sm:px-6 sm:pt-3"
       data-testid="ticket-detail-view"
       data-ticket-phone={isMobile}
       style={{
@@ -1262,7 +1262,7 @@ export default function TicketDetail() {
           <ArrowLeft className="w-4 h-4" />
         </Button>
         <div className="flex-1 min-w-0 flex items-center gap-2">
-          <h2 className="font-semibold text-base truncate" title={ticket.subject} data-testid="text-ticket-subject">{ticket.subject}</h2>
+          <h2 className="ticket-v11-title truncate" title={ticket.subject} data-testid="text-ticket-subject">{ticket.subject}</h2>
           <StatusPill status={ticket.status} />
           <PriorityPill priority={ticket.priority} />
         </div>
@@ -1341,6 +1341,17 @@ export default function TicketDetail() {
             )}
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>
+
+      <div className="ticket-v11-meta flex-shrink-0" data-testid="ticket-meta">
+        {categoryName && <Badge variant="outline" className="rounded-full font-medium">{categoryName}</Badge>}
+        {serviceName && <span className="truncate">{serviceName}</span>}
+        <span className="ticket-v11-meta-spacer" />
+        <span className="ticket-v11-meta-id" title={ticket.id}>{ticket.id}</span>
+        <span className="inline-flex items-center gap-1 whitespace-nowrap">
+          <Clock className="h-3 w-3" />
+          Updated {format(new Date(ticket.lastCommunicationAt ?? ticket.createdAt), "h:mm a")}
+        </span>
       </div>
 
       <LiveConnectionBanner status={wsStatus} className="mb-2" />
@@ -1781,7 +1792,7 @@ export default function TicketDetail() {
         </Dialog>
       )}
 
-      <div className="sh-panel flex-1 flex flex-col min-h-0 relative rounded-xl border border-card-border bg-card overflow-hidden">
+      <div className="ticket-v11-conversation sh-panel flex-1 flex flex-col min-h-0 relative rounded-xl border border-card-border bg-card overflow-hidden">
         <div className="flex-1 flex flex-col min-h-0 relative">
           <div className="relative flex-1 min-h-0 flex flex-col overflow-hidden" data-testid="ticket-history-region">
           <div
@@ -1792,17 +1803,26 @@ export default function TicketDetail() {
             className="flex-1 min-h-0 overflow-y-auto overscroll-contain"
             style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}
           >
-            <div ref={contentRef}>
-            <div className="px-5 py-4 border-b border-border bg-card">
+            <div ref={contentRef} className="ticket-v11-scroll-content">
+            <div className="px-4 pt-3">
               <TicketAutoCloseHold key={ticket.id} ticket={ticket} isAdmin={isAdmin} />
-              <p className="text-[15px] whitespace-pre-wrap text-card-foreground leading-relaxed" style={{ overflowWrap: "anywhere", wordBreak: "break-word" }} data-testid="text-ticket-description">{ticket.description}</p>
-              {ticket.imageUrl && (
-                <ClickableImage src={ticket.imageUrl} alt="Ticket attachment" className="mt-3 max-w-[120px] max-h-24 object-cover rounded-lg cursor-pointer border border-border" />
-              )}
-              <p className="text-[11px] font-medium text-muted-foreground mt-4 uppercase tracking-wider">
-                Opened {format(new Date(ticket.createdAt), "MMM d, yyyy 'at' h:mm a")}
-              </p>
             </div>
+            <details key={ticket.id} className="ticket-v11-original" data-testid="ticket-original-request" open>
+              <summary data-testid="button-original-request">
+                Original request
+                <span>
+                  Opened {format(new Date(ticket.createdAt), "MMM d")}
+                  <ChevronDown className="h-3.5 w-3.5" />
+                </span>
+              </summary>
+              <div className="ticket-v11-original-body">
+                <p className="whitespace-pre-wrap text-card-foreground" style={{ overflowWrap: "anywhere", wordBreak: "break-word" }} data-testid="text-ticket-description">{ticket.description}</p>
+                {ticket.imageUrl && (
+                  <ClickableImage src={ticket.imageUrl} alt="Ticket attachment" className="mt-3 max-w-[180px] max-h-32 object-cover rounded-lg cursor-pointer border border-border" />
+                )}
+                <p>Opened {format(new Date(ticket.createdAt), "MMM d, yyyy 'at' h:mm a")}</p>
+              </div>
+            </details>
 
             {ticket.status === "closed" && (
               <div className="px-5 pt-4 pb-2 space-y-3">
@@ -1826,7 +1846,7 @@ export default function TicketDetail() {
               </div>
             )}
 
-            <div className="p-4 sm:p-5">
+            <div className="ticket-v11-message-list">
             {messagesLoading ? (
               <div className="space-y-4">
                 {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
