@@ -147,7 +147,8 @@ g.fetch = async (input: unknown): Promise<Response> => {
   if (pathname === "/api/content-notifications/counts") return jsonResponse({});
   if (pathname === "/api/admin/chat/unread-count") return jsonResponse({ count: 0 });
   if (pathname === "/api/admin/ticket-auto-close") return jsonResponse({
-    enabled: false, days: 7, message: "Closed after inactivity.", reminderEnabled: false, reminderHoursBefore: 12,
+    enabled: false, days: 7, message: "This ticket was closed due to inactivity.",
+    reminderEnabled: false, reminderHoursBefore: 12,
   });
 
   // Unknown endpoints: succeed quietly so background fetches don't error.
@@ -273,10 +274,26 @@ function has(id: string): boolean {
   return window.document.body.querySelector(`[data-testid="${id}"]`) !== null;
 }
 
-async function click(id: string) {
-  const button = window.document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
-  assert.ok(button, `${id} exists`);
-  await act(async () => button.click());
+function sectionFilter(): HTMLInputElement {
+  return window.document.querySelector('[data-testid="input-admin-section-filter"]')!;
+}
+
+async function filterSections(value: string): Promise<void> {
+  await act(async () => {
+    const input = sectionFilter();
+    // Use the native setter so React sees an actual input event, not just a
+    // programmatic value update tracked as already handled.
+    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!.call(input, value);
+    input.dispatchEvent(new window.Event("input", { bubbles: true }));
+  });
+}
+
+async function click(id: string): Promise<void> {
+  await act(async () => {
+    const button = window.document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
+    assert.ok(button, `button ${id} exists`);
+    button.click();
+  });
   await flush();
 }
 
@@ -457,6 +474,7 @@ test("customer navigating to /admin is blocked and never sees the admin tooling"
     // ...and none of the admin management surface renders.
     assert.equal(has("text-admin-title"), false, "no Admin Portal heading for customer");
     assert.equal(has("admin-menu-grouped"), false, "no admin tile menu for customer");
+    assert.equal(has("input-admin-section-filter"), false, "no menu filter for customer");
     assert.equal(has("tile-admin-knowledge-base"), false, "no Knowledge Base admin tile for customer");
     assert.equal(has("tile-admin-news"), false, "no News admin tile for customer");
     assert.equal(has("tile-admin-users"), false, "no Users admin tile for customer");
@@ -494,6 +512,138 @@ test("regular admin menu keeps granted sections without master-only tools", asyn
       assert.equal(has(id), false, `${id} stays permission-gated`);
     }
     assert.ok(has("tile-admin-ticket-auto-close"), "existing admin-only controls stay available");
+  } finally {
+    h.cleanup();
+  }
+});
+
+test("section filter matches existing labels and group names without changing the URL", async () => {
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    const input = sectionFilter();
+    assert.equal(input.id, "admin-section-filter");
+    assert.ok(window.document.querySelector(`label[for="${input.id}"]`));
+    assert.notEqual(window.document.activeElement, input, "does not open a mobile keyboard on entry");
+    await filterSections("  kNoWlEdGe   bAsE  ");
+    assert.ok(has("tile-admin-knowledge-base"));
+    assert.equal(window.document.querySelectorAll('[data-testid^="tile-admin-"]').length, 1);
+    assert.equal(has("menu-group-support"), false, "empty groups disappear");
+    assert.equal(window.document.getElementById("admin-section-filter-status")?.textContent, "1 matching section");
+
+    await filterSections("INTEGRATIONS");
+    for (const key of ["telegram", "discord", "whmcs", "billing-dashboard"]) {
+      assert.ok(has(`tile-admin-${key}`), "group matches retain all permitted group members");
+    }
+    assert.equal(has("menu-group-content"), false);
+    await filterSections("support email");
+    assert.ok(has("tile-admin-email-templates"), "terms can match both the group and section");
+    assert.equal(window.document.querySelectorAll('[data-testid^="tile-admin-"]').length, 1);
+    await filterSections("   ");
+    assert.ok(has("tile-admin-news"), "whitespace behaves as an empty filter");
+    assert.deepEqual(h.history, ["/admin?tab=_menu"], "filtering does not navigate");
+  } finally {
+    h.cleanup();
+  }
+});
+
+test("filtering shortcuts preserves hidden pins and the full-menu pin limit", async () => {
+  window.localStorage.clear();
+  const savedPins = ["news", "users", "alerts", "services", "messages", "support-tickets"];
+  window.localStorage.setItem(adminSectionPinsKey(ADMIN_USER.id), JSON.stringify(savedPins));
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    await filterSections("Knowledge Base");
+    assert.ok(has("tile-admin-knowledge-base"));
+    assert.equal(has("shortcut-admin-news"), false, "nonmatching shortcuts are hidden, not removed");
+    assert.equal(h.container.querySelector<HTMLButtonElement>('[data-testid="pin-admin-knowledge-base"]')?.disabled, true,
+      "hidden pins still count toward the limit");
+    assert.deepEqual(JSON.parse(window.localStorage.getItem(adminSectionPinsKey(ADMIN_USER.id))!), savedPins);
+    await filterSections("News");
+    assert.ok(has("shortcut-admin-news"));
+    await click("unpin-shortcut-news");
+    await filterSections("Knowledge Base");
+    await click("pin-admin-knowledge-base");
+    assert.ok(has("shortcut-admin-knowledge-base"), "matching sections can still be pinned");
+    await click("button-clear-admin-section-filter");
+    for (const key of [...savedPins.slice(1), "knowledge-base"]) {
+      assert.ok(has(`shortcut-admin-${key}`), `${key} stays pinned after clearing`);
+    }
+    assert.equal(has("shortcut-admin-news"), false);
+  } finally {
+    h.cleanup();
+    window.localStorage.clear();
+  }
+});
+
+test("empty results, clear button and Escape preserve input focus", async () => {
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    await filterSections("no such section");
+    assert.ok(has("admin-section-filter-empty"));
+    assert.equal(window.document.querySelectorAll('[data-testid^="menu-group-"]').length, 0);
+    assert.equal(window.document.getElementById("admin-section-filter-status")?.textContent, "0 matching sections");
+    await click("button-clear-admin-section-filter");
+    assert.equal(sectionFilter().value, "");
+    assert.equal(window.document.activeElement, sectionFilter());
+    assert.ok(has("tile-admin-news"));
+    assert.equal(has("admin-section-filter-empty"), false);
+    assert.equal(has("button-clear-admin-section-filter"), false);
+
+    await filterSections("news");
+    await act(async () => {
+      sectionFilter().dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    });
+    assert.equal(sectionFilter().value, "");
+    assert.equal(window.document.activeElement, sectionFilter());
+    assert.ok(has("tile-admin-services"));
+  } finally {
+    h.cleanup();
+  }
+});
+
+test("filtering by section or group never reveals unauthorized sections or counts", async () => {
+  const h = await mountAdmin("/admin", { ...ADMIN_USER, role: "admin" }, "tab=_menu", {
+    permissions: ["services.view"],
+  });
+  try {
+    for (const term of ["Admin Management", "Deploy", "Changelog", "People & Access", "News"]) {
+      await filterSections(term);
+      assert.ok(has("admin-section-filter-empty"), `${term} stays inaccessible`);
+      assert.equal(window.document.querySelectorAll('[data-testid^="tile-admin-"]').length, 0);
+      assert.equal(window.document.getElementById("admin-section-filter-status")?.textContent, "0 matching sections");
+    }
+    await filterSections("Status");
+    assert.ok(has("tile-admin-services"));
+    assert.equal(has("tile-admin-alerts"), false);
+    assert.equal(has("tile-admin-monitoring"), false);
+    assert.equal(window.document.getElementById("admin-section-filter-status")?.textContent, "1 matching section");
+    await filterSections("Customer Support");
+    assert.ok(has("tile-admin-ticket-auto-close"), "existing admin-only access is preserved");
+    assert.equal(has("tile-admin-support-tickets"), false);
+  } finally {
+    h.cleanup();
+  }
+});
+
+test("filtered section navigation keeps URLs, filter state and menu scroll restoration", async () => {
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  h.container.id = "app-scroll-container";
+  try {
+    await filterSections("Customer Support");
+    h.container.scrollTop = 240;
+    await click("tile-admin-ticket-auto-close");
+    assert.equal(h.history.at(-1), "/admin?tab=ticket-auto-close");
+    assert.ok(has("button-admin-back"));
+    assert.equal(has("input-admin-section-filter"), false, "filter belongs only to menu");
+    h.container.scrollTop = 0; // model a shorter section clamping the scroller
+    await click("button-admin-back");
+    assert.equal(h.history.at(-1), "/admin?tab=_menu");
+    assert.equal(sectionFilter().value, "Customer Support");
+    assert.equal(h.container.scrollTop, 240);
+    assert.ok(has("tile-admin-support-tickets"));
+    assert.equal(has("tile-admin-news"), false);
+    await click("tile-admin-support-tickets");
+    assert.equal(h.history.at(-1), "/tickets", "standalone section URL remains unchanged");
   } finally {
     h.cleanup();
   }

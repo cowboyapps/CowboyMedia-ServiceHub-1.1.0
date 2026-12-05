@@ -83,6 +83,22 @@
   gap: 14px;
 }
 
+.sh-v11-admin-filter {
+  width: 100%;
+  max-width: 36rem;
+  min-width: 0;
+}
+
+.sh-v11-admin-filter input,
+.sh-v11-admin-filter button {
+  min-height: 44px;
+}
+
+.sh-v11-admin-nav-item:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -3px;
+}
+
 .sh-v11-admin-group {
   min-width: 0;
   border-radius: 12px;

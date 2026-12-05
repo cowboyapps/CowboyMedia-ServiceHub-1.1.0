@@ -12161,6 +12161,10 @@ function OnlineUsersTab() {
 export default function AdminPortal() {
   const { user, isAdmin, isMasterAdmin, hasPermission } = useAuth();
   const { pinnedKeys, pinsError, savePins } = useAdminSectionPins(isAdmin ? user?.id : undefined);
+  // Keep the filter while opening a section so the restored menu has the
+  // same layout as when its scroll position was captured.
+  const [sectionFilter, setSectionFilter] = useState("");
+  const sectionFilterRef = useRef<HTMLInputElement>(null);
   const [, navigate] = useLocation();
   // Subscribe to the live URL search string so the deep-link params
   // are recomputed on every URL change. This keeps /admin?tab=...&user=...
@@ -12336,6 +12340,19 @@ export default function AdminPortal() {
     { key: "system", label: "System" },
   ];
 
+  // Filter only the already-permitted sections, never the full catalogue.
+  const filterTerms = sectionFilter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filteredGroups = sectionGroups.map(group => ({
+    ...group,
+    items: sections.filter(section => section.group === group.key &&
+      filterTerms.every(term => `${section.label} ${group.label}`.toLowerCase().includes(term))),
+  })).filter(group => group.items.length > 0);
+  const matchingSectionCount = filteredGroups.reduce((count, group) => count + group.items.length, 0);
+  const clearSectionFilter = () => {
+    setSectionFilter("");
+    sectionFilterRef.current?.focus();
+  };
+
   const canManageSection = (key: string) => {
     if (isMasterAdmin) return true;
     const perm = TILE_MANAGE_MAP[key];
@@ -12387,26 +12404,71 @@ export default function AdminPortal() {
       </div>
 
       {!activeSection ? (
-        <>
+        <div className="space-y-4">
+          <div className="sh-v11-admin-filter space-y-2">
+            <Label htmlFor="admin-section-filter">Find an admin section</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                ref={sectionFilterRef}
+                id="admin-section-filter"
+                type="search"
+                placeholder="Filter by section or group name"
+                value={sectionFilter}
+                onChange={event => setSectionFilter(event.target.value)}
+                onKeyDown={event => {
+                  if (event.key === "Escape" && sectionFilter) {
+                    event.preventDefault();
+                    clearSectionFilter();
+                  }
+                }}
+                aria-describedby="admin-section-filter-help admin-section-filter-status"
+                aria-controls="admin-section-results"
+                className="min-w-0 flex-1"
+                data-testid="input-admin-section-filter"
+              />
+              {sectionFilter && (
+                <Button type="button" variant="outline" onClick={clearSectionFilter} data-testid="button-clear-admin-section-filter">
+                  Clear
+                </Button>
+              )}
+            </div>
+            <p id="admin-section-filter-help" className="text-xs text-muted-foreground">
+              Filters this menu only, not site content. Press Escape to clear.
+            </p>
+            <p id="admin-section-filter-status" role="status" aria-live="polite" aria-atomic="true" className="text-sm text-muted-foreground">
+              {filterTerms.length > 0
+                ? `${matchingSectionCount} matching section${matchingSectionCount === 1 ? "" : "s"}`
+                : `${sections.length} available sections`}
+            </p>
+          </div>
+          {matchingSectionCount === 0 && (
+            <p className="rounded-xl border border-border p-5 text-sm text-muted-foreground" data-testid="admin-section-filter-empty">
+              {filterTerms.length > 0
+                ? "No sections match. Try another section or group name, or clear the filter."
+                : "No admin sections are available for your account."}
+            </p>
+          )}
           {pinsError && <p role="alert" className="text-sm text-destructive">{pinsError}</p>}
-          <AdminSectionMenu
-            sections={sections}
-            groups={sectionGroups}
-            pinnedKeys={visiblePinnedKeys}
-            maxPins={MAX_ADMIN_SECTION_PINS}
-            onTogglePin={togglePin}
-            onOpen={(section) => {
-              captureMenuScroll();
-              if (section.navigateTo) navigate(section.navigateTo);
-              else goToSection(section.key);
-            }}
-            badgeCounts={Object.fromEntries(sections.map(section => [
-              section.key,
-              section.key === "admin-chat" ? (chatUnreadData?.count ?? 0)
-                : (contentCounts?.[tileBadgeMap[section.key]] ?? 0),
-            ]))}
-          />
-        </>
+          <div id="admin-section-results">
+            <AdminSectionMenu
+              sections={filteredGroups.flatMap(group => group.items)}
+              groups={sectionGroups}
+              pinnedKeys={visiblePinnedKeys}
+              maxPins={MAX_ADMIN_SECTION_PINS}
+              onTogglePin={togglePin}
+              onOpen={(section) => {
+                captureMenuScroll();
+                if (section.navigateTo) navigate(section.navigateTo);
+                else goToSection(section.key);
+              }}
+              badgeCounts={Object.fromEntries(sections.map(section => [
+                section.key,
+                section.key === "admin-chat" ? (chatUnreadData?.count ?? 0)
+                  : (contentCounts?.[tileBadgeMap[section.key]] ?? 0),
+              ]))}
+            />
+          </div>
+        </div>
       ) : (
         <div className="sh-v11-admin-section space-y-4">
           <div className="sh-v11-admin-section-nav flex items-center gap-2">
