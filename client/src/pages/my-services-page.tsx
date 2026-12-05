@@ -376,7 +376,7 @@ function ResetPasswordAction({ service }: { service: ActiveService }) {
       </Button>
 
       <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <AlertDialogContent data-testid={`dialog-reset-password-${service.id}`}>
+        <AlertDialogContent className="sh-v11-account-dialog" data-testid={`dialog-reset-password-${service.id}`}>
           <AlertDialogHeader>
             <AlertDialogTitle>Reset this service's password?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -542,7 +542,7 @@ function UpgradePlanAction({ service }: { service: ActiveService }) {
       </Button>
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) setSelected(""); }}>
-        <DialogContent data-testid={`dialog-upgrade-${service.id}`}>
+        <DialogContent className="sh-v11-account-dialog" data-testid={`dialog-upgrade-${service.id}`}>
           <DialogHeader>
             <DialogTitle>Change plan for {service.name}</DialogTitle>
             <DialogDescription>
@@ -565,7 +565,7 @@ function UpgradePlanAction({ service }: { service: ActiveService }) {
                   <SelectTrigger id={`upgrade-select-${service.id}`} data-testid={`select-upgrade-plan-${service.id}`}>
                     <SelectValue placeholder="Choose a plan" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="sh-v11-account-select" position="popper" collisionPadding={{ top: 60, bottom: 24, left: 12, right: 12 }}>
                     {options.map((o) => (
                       <SelectItem key={o.pid} value={String(o.pid)} data-testid={`option-upgrade-plan-${o.pid}`}>
                         {o.name} — {o.price} / {o.billingCycleLabel}
@@ -705,7 +705,7 @@ function AddServiceFlow() {
       </Button>
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { setProductId(""); setCycle(""); } }}>
-        <DialogContent data-testid="dialog-add-service">
+        <DialogContent className="sh-v11-account-dialog" data-testid="dialog-add-service">
           <DialogHeader>
             <DialogTitle>Order a new service</DialogTitle>
             <DialogDescription>
@@ -742,7 +742,7 @@ function AddServiceFlow() {
                   <SelectContent
                     position="popper"
                     collisionPadding={{ top: 60, bottom: 24, left: 12, right: 12 }}
-                    className="max-h-[min(60dvh,var(--radix-select-content-available-height))]"
+                    className="sh-v11-account-select max-h-[min(60dvh,var(--radix-select-content-available-height))]"
                   >
                     {products.map((p) => {
                       // When a product offers exactly one billing cycle (common when each
@@ -770,7 +770,7 @@ function AddServiceFlow() {
                     <SelectContent
                       position="popper"
                       collisionPadding={{ top: 60, bottom: 24, left: 12, right: 12 }}
-                      className="max-h-[min(60dvh,var(--radix-select-content-available-height))]"
+                      className="sh-v11-account-select max-h-[min(60dvh,var(--radix-select-content-available-height))]"
                     >
                       {product.cycles.map((c) => (
                         <SelectItem key={c.cycle} value={c.cycle} data-testid={`option-order-cycle-${c.cycle}`}>
@@ -1197,7 +1197,7 @@ function AddProductFlow() {
     // Cap the menu width to the viewport so long option labels wrap (see the
     // wrapping SelectItems) instead of overflowing off-screen and getting clipped.
     className:
-      "max-h-[min(60dvh,var(--radix-select-content-available-height))] max-w-[calc(100vw-1.5rem)]",
+      "sh-v11-account-select max-h-[min(60dvh,var(--radix-select-content-available-height))] max-w-[calc(100vw-1.5rem)]",
   };
 
   return (
@@ -1214,7 +1214,7 @@ function AddProductFlow() {
       </Button>
 
       <Dialog open={open} onOpenChange={(o) => { setOpen(o); if (!o) { reset(); setSearch(""); setCategoryKey(ALL_CATEGORIES); } }}>
-        <DialogContent data-testid="dialog-add-product" className="max-h-[85dvh] overflow-y-auto">
+        <DialogContent data-testid="dialog-add-product" className="sh-v11-account-dialog max-h-[85dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Order a new product</DialogTitle>
             <DialogDescription>
@@ -1276,7 +1276,7 @@ function AddProductFlow() {
                       >
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="sh-v11-account-select" position="popper" collisionPadding={{ top: 60, bottom: 24, left: 12, right: 12 }}>
                         <SelectItem value="featured" data-testid="option-sort-featured">
                           Featured
                         </SelectItem>
@@ -1774,7 +1774,7 @@ function NoServicesNotice() {
 
 export default function MyServicesPage() {
   return (
-    <div className="sh-page space-y-4">
+    <div className="sh-page sh-v11-account-page sh-v11-my-services space-y-4">
       <div>
         <h1 className="text-2xl font-bold" data-testid="text-my-services-title">My Services</h1>
         <p className="text-sm text-muted-foreground mt-1">Your active services, logins, and status</p>

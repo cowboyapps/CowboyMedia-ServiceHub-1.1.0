@@ -481,7 +481,7 @@ export function NotificationPreferencesDialog({ open, onOpenChange, prefs, pushA
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-2xl max-h-[85vh] flex flex-col p-0" data-testid="dialog-notification-prefs">
+      <DialogContent className="sh-v11-account-dialog w-[calc(100vw-2rem)] sm:max-w-2xl max-h-[85vh] flex flex-col p-0" data-testid="dialog-notification-prefs">
         <DialogHeader className="px-6 pt-6 pb-3">
           <DialogTitle data-testid="text-notif-prefs-title">Notification preferences</DialogTitle>
           <DialogDescription>

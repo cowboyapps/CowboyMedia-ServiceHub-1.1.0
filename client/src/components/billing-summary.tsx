@@ -573,7 +573,7 @@ function InvoiceDetailDialog({
 
   return (
     <Dialog open={invoiceId != null} onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto" data-testid="dialog-invoice-detail">
+      <DialogContent className={`${context === "customer" ? "sh-v11-account-dialog" : ""} max-w-lg max-h-[85vh] overflow-y-auto`} data-testid="dialog-invoice-detail">
         <DialogHeader>
           <DialogTitle data-testid="text-invoice-detail-num">
             Invoice {invoice ? `#${invoice.invoiceNum}` : ""}
@@ -956,7 +956,7 @@ function CancelServiceDialog({
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <DialogContent className="max-w-md" data-testid="dialog-cancel-service">
+      <DialogContent className="sh-v11-account-dialog max-w-md" data-testid="dialog-cancel-service">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <AlertTriangle className="w-5 h-5 text-destructive" />
@@ -1619,7 +1619,7 @@ export function BillingSummaryView({ data, isLoading, context = "customer", user
       : sortedInvoices;
 
   return (
-    <div className="space-y-4" data-testid="billing-summary">
+    <div className={`space-y-4 ${context === "customer" ? "sh-v11-billing-summary" : ""}`} data-testid="billing-summary">
       {/* Payment received confirmation (persists until dismissed) */}
       {paymentConfirmation && (
         <Card

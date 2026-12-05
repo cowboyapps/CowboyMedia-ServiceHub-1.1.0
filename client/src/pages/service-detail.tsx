@@ -115,7 +115,7 @@ export default function ServiceDetail() {
 
   if (isLoading) {
     return (
-      <div className="sh-page space-y-6">
+      <div className="sh-page sh-v11-account-page sh-v11-service-detail space-y-6">
         <Skeleton className="h-8 w-48" />
         <Skeleton className="h-32 rounded-xl" />
         <Skeleton className="h-24 rounded-xl" />
@@ -126,7 +126,7 @@ export default function ServiceDetail() {
 
   if (servicesError || alertsIsError) {
     return (
-      <div className="space-y-4">
+      <div className="sh-v11-account-page sh-v11-service-detail space-y-4">
         <Link href="/services">
           <Button variant="ghost" size="sm" data-testid="button-back-services">
             <ArrowLeft className="w-4 h-4 mr-1" /> Back to Services
@@ -148,7 +148,7 @@ export default function ServiceDetail() {
 
   if (!service) {
     return (
-      <div className="space-y-4">
+      <div className="sh-v11-account-page sh-v11-service-detail space-y-4">
         <Link href="/services">
           <Button variant="ghost" size="sm" data-testid="button-back-services">
             <ArrowLeft className="w-4 h-4 mr-1" /> Back to Services
@@ -165,7 +165,7 @@ export default function ServiceDetail() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="sh-v11-account-page sh-v11-service-detail space-y-6">
       <Link href="/services">
         <Button variant="ghost" size="sm" data-testid="button-back-services">
           <ArrowLeft className="w-4 h-4 mr-1" /> Back to Services

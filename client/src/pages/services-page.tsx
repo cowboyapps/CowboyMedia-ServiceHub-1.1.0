@@ -69,7 +69,7 @@ export default function ServicesPage() {
   const totalCount = services?.length || 0;
 
   return (
-    <div className="sh-page space-y-6">
+    <div className="sh-page sh-v11-account-page sh-v11-services-page space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold" data-testid="text-services-title">Service Status</h1>

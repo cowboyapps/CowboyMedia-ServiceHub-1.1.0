@@ -219,7 +219,7 @@ export function WhmcsLinkDialog({ open, onOpenChange, onLinked, onGoToSettings }
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-whmcs-link">
+      <DialogContent className="sh-v11-account-dialog w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-whmcs-link">
         {step === "email" && (
           <>
             <DialogHeader className="pt-2 pb-4">

@@ -340,7 +340,7 @@ function ActiveSessionsCard() {
         )}
       </CardContent>
       <AlertDialog open={confirmAll} onOpenChange={setConfirmAll}>
-        <AlertDialogContent>
+        <AlertDialogContent className="sh-v11-account-dialog">
           <AlertDialogHeader>
             <AlertDialogTitle>Sign out other sessions?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -585,7 +585,7 @@ export default function SettingsPage() {
   if (!user) return null;
 
   return (
-    <div className="sh-page space-y-6 max-w-2xl mx-auto animate-fade-in">
+    <div className="sh-page sh-v11-account-page sh-v11-settings-page space-y-6 max-w-2xl mx-auto animate-fade-in">
       <PageHeader title="Settings" subtitle="Manage your account and preferences" testId="text-settings-title" />
 
       <section className="rounded-xl border border-card-border bg-card overflow-hidden">
@@ -894,7 +894,7 @@ export default function SettingsPage() {
       />
 
       <AlertDialog open={pushPromptOpen} onOpenChange={setPushPromptOpen}>
-        <AlertDialogContent className="w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-push-prompt">
+        <AlertDialogContent className="sh-v11-account-dialog w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-push-prompt">
           <AlertDialogHeader>
             <AlertDialogTitle data-testid="text-push-prompt-title">Enable push notifications?</AlertDialogTitle>
             <AlertDialogDescription>

@@ -261,3 +261,20 @@ test("a short invoice list renders no toggle", async () => {
     c.cleanup();
   }
 });
+
+test("amount due and invoice information stay visible without new disclosures", async () => {
+  const invoice = { ...inv(100, "unpaid"), invoiceNum: "INVOICE-" + "long-reference".repeat(18), total: "12345.67", balance: "12345.67" };
+  const c = await mountBilling({ ...summary([invoice]), balance: { creditBalance: "0.00", currencyCode: "USD" } });
+  try {
+    const due = findByTestId(c.container, "text-billing-amount-due")!;
+    assert.ok(due);
+    assert.equal(due.textContent?.trim(), "12345.67 USD");
+    assert.equal(due.closest("details"), null);
+    const card = findByTestId(c.container, "card-billing-invoice-100")!;
+    assert.ok(card.textContent?.includes(invoice.invoiceNum), "the full invoice reference is preserved");
+    assert.match(card.textContent ?? "", /Unpaid/);
+    assert.equal(card.closest("details"), null);
+  } finally {
+    c.cleanup();
+  }
+});

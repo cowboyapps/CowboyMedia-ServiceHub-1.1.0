@@ -1,0 +1,285 @@
+/* Account surfaces inherit the approved V11 navy/teal dashboard system.
+   Intentionally scoped so shared admin and public surfaces remain untouched. */
+.sh-v11-account-page {
+  --background: 210 30% 98%;
+  --foreground: 224 27% 15%;
+  --card: 0 0% 100%;
+  --card-foreground: 224 27% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 224 27% 15%;
+  --card-border: 215 22% 86%;
+  --border: 215 22% 86%;
+  --muted: 214 26% 94%;
+  --muted-foreground: 219 15% 40%;
+  --primary: 169 77% 25%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 169 30% 92%;
+  --accent-foreground: 224 27% 15%;
+  --input: 215 22% 78%;
+  --ring: 169 77% 25%;
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  width: 100%;
+  min-width: 0;
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+}
+.dark .sh-v11-account-page {
+  --background: 224 27% 10%;
+  --foreground: 210 24% 93%;
+  --card: 224 23% 13%;
+  --card-foreground: 210 24% 93%;
+  --popover: 224 23% 13%;
+  --popover-foreground: 210 24% 93%;
+  --card-border: 220 19% 22%;
+  --border: 220 19% 22%;
+  --muted: 222 20% 17%;
+  --muted-foreground: 215 13% 67%;
+  --primary: 169 58% 55%;
+  --primary-foreground: 224 27% 10%;
+  --accent: 222 19% 20%;
+  --accent-foreground: 210 24% 93%;
+  --input: 220 19% 28%;
+  --ring: 169 58% 55%;
+}
+.sh-v11-account-page :is(h1, h2, h3, p, span, label, a, button, time) {
+  overflow-wrap: anywhere;
+}
+.sh-v11-account-page :is(button, a, input, textarea, select, [role="switch"], [role="checkbox"]):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.sh-v11-account-page > :first-child h1,
+.sh-v11-account-page h1[data-testid] {
+  font-size: clamp(1.35rem, 3.5vw, 1.85rem);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  line-height: 1.2;
+}
+.sh-v11-account-page section[class~="rounded-xl"][class~="border"] {
+  border-color: hsl(var(--border));
+  box-shadow: 0 1px 2px hsl(var(--foreground) / .035);
+}
+.sh-v11-account-page section[class~="rounded-xl"][class~="border"] > div[class~="border-b"] {
+  min-height: 54px;
+  padding: 10px 16px;
+}
+.sh-v11-account-page :is(.text-status-online, .text-green-600, .text-green-700) {
+  color: hsl(151 53% 34%);
+}
+.dark .sh-v11-account-page :is(.text-status-online, .text-green-500, .text-green-400) {
+  color: hsl(151 53% 65%);
+}
+.sh-v11-account-page :is([data-testid^="card-active-service-"], [data-testid^="card-billing-invoice-"]) {
+  min-width: 0;
+}
+.sh-v11-account-page [data-testid^="card-active-service-"] button {
+  min-width: 0;
+  white-space: normal;
+}
+.sh-v11-account-page [data-testid^="row-service-"] {
+  min-width: 0;
+}
+.sh-v11-account-page [data-testid^="button-toggle-service-"],
+.sh-v11-account-page [data-testid^="button-invoice-detail-"] {
+  margin: 0;
+  padding: 0;
+  min-height: 44px;
+}
+.sh-v11-account-page [data-testid^="button-toggle-service-"] > :first-child,
+.sh-v11-account-page [data-testid^="row-service-"] > :first-child,
+.sh-v11-account-page [data-testid^="button-invoice-detail-"] > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.sh-v11-account-page [data-testid^="button-toggle-service-"] p,
+.sh-v11-account-page [data-testid^="row-service-"] p[data-testid],
+.sh-v11-account-page [data-testid^="text-invoice-num-"],
+.sh-v11-account-page [data-testid="text-billing-amount-due"] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sh-v11-account-page [data-testid^="row-service-"] button,
+.sh-v11-account-page [data-testid^="link-invoice-pay-"] button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.sh-v11-account-page [data-testid^="row-service-"] > :last-child,
+.sh-v11-account-page [data-testid^="button-toggle-service-"] > :last-child {
+  flex-shrink: 0;
+}
+.sh-v11-settings-page > section:first-of-type > div > :last-child {
+  min-width: 0;
+}
+.sh-v11-settings-page > section:first-of-type p {
+  flex-wrap: wrap;
+}
+.sh-v11-account-page [data-testid="card-billing-balance"] p[data-testid] {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.sh-v11-account-page [data-testid="card-billing-balance"] a {
+  flex-shrink: 1;
+}
+.sh-v11-account-page [data-testid="card-pay-all-outstanding"] > div,
+.sh-v11-account-page [data-testid^="card-billing-invoice-"] [data-testid^="link-invoice-pay-"] {
+  flex-wrap: wrap;
+}
+.sh-v11-account-page [data-testid^="button-invoice-detail-"] {
+  align-items: flex-start;
+}
+.sh-v11-account-page [data-testid^="button-invoice-detail-"] > :last-child {
+  max-width: 48%;
+  min-width: 0;
+  flex-shrink: 1;
+  text-align: right;
+}
+.sh-v11-account-page [data-testid^="button-invoice-detail-"] [data-testid^="text-invoice-total-"] {
+  overflow-wrap: anywhere;
+}
+.sh-v11-account-page [data-testid="toggle-invoice-sort"] {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.sh-v11-account-page [data-testid="toggle-invoice-sort"] [role="radio"] {
+  white-space: normal;
+}
+.sh-v11-account-page [data-testid="card-service-subscriptions"] label,
+.sh-v11-account-page [data-testid="card-service-subscriptions"] [data-testid^="checkbox-service-"] {
+  min-width: 0;
+}
+.sh-v11-account-page :is([data-testid="input-full-name"], [data-testid="input-profile-bio"]) {
+  min-width: 0;
+}
+.sh-v11-account-page [data-testid="input-full-name"] {
+  flex: 1 1 12rem;
+  max-width: none;
+}
+.sh-v11-account-page [data-testid^="row-session-"] {
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.sh-v11-account-page [data-testid^="row-session-"] > button {
+  flex: 0 1 auto;
+}
+.sh-v11-account-page .sh-v11-account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sh-v11-account-page button[data-testid^="button-"],
+.sh-v11-account-page button[data-testid^="link-"] {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* Dialogs/selects render in portals; explicit classes carry the same V11 tokens
+   without broadening the theme to unrelated portal content. */
+.sh-v11-account-dialog,
+.sh-v11-account-select {
+  --background: 210 30% 98%;
+  --foreground: 224 27% 15%;
+  --card: 0 0% 100%;
+  --card-foreground: 224 27% 15%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 224 27% 15%;
+  --border: 215 22% 86%;
+  --muted: 214 26% 94%;
+  --muted-foreground: 219 15% 40%;
+  --primary: 169 77% 25%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 169 30% 92%;
+  --accent-foreground: 224 27% 15%;
+  --input: 215 22% 78%;
+  --ring: 169 77% 25%;
+  color: hsl(var(--foreground));
+  font-family: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+.dark :is(.sh-v11-account-dialog, .sh-v11-account-select) {
+  --background: 224 27% 10%;
+  --foreground: 210 24% 93%;
+  --card: 224 23% 13%;
+  --card-foreground: 210 24% 93%;
+  --popover: 224 23% 13%;
+  --popover-foreground: 210 24% 93%;
+  --border: 220 19% 22%;
+  --muted: 222 20% 17%;
+  --muted-foreground: 215 13% 67%;
+  --primary: 169 58% 55%;
+  --primary-foreground: 224 27% 10%;
+  --accent: 222 19% 20%;
+  --accent-foreground: 210 24% 93%;
+  --input: 220 19% 28%;
+  --ring: 169 58% 55%;
+}
+.sh-v11-account-select {
+  max-height: min(60dvh, var(--radix-select-content-available-height, 60dvh));
+  max-width: calc(100vw - 1.5rem);
+  overflow-y: auto;
+  background: hsl(var(--popover, var(--card)));
+  border-color: hsl(var(--border));
+}
+.sh-v11-account-dialog :is(h1, h2, h3, p, label, span, button),
+.sh-v11-account-select [role="option"] {
+  overflow-wrap: anywhere;
+}
+.sh-v11-account-select [role="option"] {
+  white-space: normal;
+}
+.sh-v11-account-dialog[data-testid="dialog-notification-prefs"] {
+  padding: 0;
+  overflow: hidden;
+}
+.sh-v11-account-dialog :is(button, a, input, textarea, [role="combobox"]):focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+.sh-v11-billing-summary {
+  min-width: 0;
+}
+.sh-v11-billing-summary [data-testid="card-billing-balance"] > div > :first-child {
+  flex-wrap: wrap;
+}
+.sh-v11-billing-summary [data-testid="card-billing-balance"] > div > :first-child > :first-child {
+  flex: 1 1 14rem;
+}
+.sh-v11-billing-summary [data-testid="card-billing-balance"] > div > :first-child > a {
+  margin-left: auto;
+}
+.sh-v11-billing-summary [data-testid="card-pay-all-outstanding"] > div {
+  align-items: flex-start;
+}
+@media (max-width: 520px) {
+  .sh-v11-account-page .sh-section-head,
+  .sh-v11-account-page section[class~="rounded-xl"][class~="border"] > div[class~="border-b"] {
+    padding-inline: 12px;
+  }
+  .sh-v11-account-page [data-testid="card-billing-balance"] > div {
+    gap: 10px;
+  }
+  .sh-v11-account-page [data-testid="toggle-invoice-sort"] [role="radio"] {
+    padding-inline: 7px;
+    font-size: 10px;
+  }
+  .sh-v11-account-dialog {
+    width: calc(100vw - 20px);
+    padding: 18px;
+  }
+}
+@media (max-height: 520px) {
+  .sh-v11-account-dialog {
+    max-height: calc(100dvh - 12px);
+    padding-block: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-v11-account-page *,
+  .sh-v11-account-dialog *,
+  .sh-v11-account-select * {
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}

@@ -239,3 +239,34 @@ test("notice is suppressed when active services owns the page (linked + live)", 
     c.cleanup();
   }
 });
+
+test("long subscription names retain credential reveal and copy controls", async () => {
+  const name = "Example subscription " + "long-service-name".repeat(15);
+  const password = "component-fixture-only";
+  const copied: string[] = [];
+  const oldClipboard = Object.getOwnPropertyDescriptor(window.navigator, "clipboard");
+  Object.defineProperty(window.navigator, "clipboard", { configurable: true, value: {
+    writeText: async (value: string) => { copied.push(value); },
+  } });
+  const c = await mountPage({
+    configured: true, enabled: true, linked: true, unreachable: false,
+    services: [{ id: 77, name, status: "Active", billingCycle: "Monthly", nextDueDate: "2026-12-31", amount: "$25.00", username: "fixture-user", password, dns: "https://example.test/" + "long".repeat(50) }],
+  }, NOT_WIRED_MON);
+  try {
+    assert.equal(findByTestId(c.container, "text-active-service-name-77")?.textContent?.trim(), name);
+    const toggle = findByTestId(c.container, "button-toggle-service-77") as HTMLButtonElement;
+    await act(async () => toggle.click());
+    await flushFrames();
+    const secret = findByTestId(c.container, "text-service-password-77")!;
+    assert.doesNotMatch(secret.textContent ?? "", new RegExp(password), "credentials start hidden");
+    await act(async () => (findByTestId(c.container, "button-toggle-password-77") as HTMLButtonElement).click());
+    assert.equal(secret.textContent?.trim(), password);
+    await act(async () => (findByTestId(c.container, "button-copy-password-77") as HTMLButtonElement).click());
+    assert.deepEqual(copied, [password]);
+    assert.ok(findByTestId(c.container, "button-reset-password-77"), "reset still requires the existing explicit action");
+  } finally {
+    c.cleanup();
+    if (oldClipboard) Object.defineProperty(window.navigator, "clipboard", oldClipboard);
+    else Reflect.deleteProperty(window.navigator, "clipboard");
+  }
+});
