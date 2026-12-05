@@ -3,6 +3,7 @@
 @import "./components/dashboard/version-11.css";
 @import "./components/ticket/ticket-v11.css";
 @import "./components/private-messages/messaging-v11.css";
+@import "./components/content/reading-v11.css";
 
 @tailwind base;
 @tailwind components;

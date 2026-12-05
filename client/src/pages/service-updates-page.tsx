@@ -381,7 +381,7 @@ export default function ServiceUpdatesPage() {
 
   if (isLoading) {
     return (
-      <div className="sh-page space-y-4">
+      <div className="sh-page sh-v11-service-updates space-y-4">
         <div>
           <h1 className="text-2xl font-bold" data-testid="text-service-updates-title">Service Updates</h1>
           <p className="text-sm text-muted-foreground mt-1">Latest service updates</p>
@@ -407,7 +407,7 @@ export default function ServiceUpdatesPage() {
 
   if (isError) {
     return (
-      <div className="sh-page space-y-4">
+      <div className="sh-page sh-v11-service-updates space-y-4">
         <div>
           <h1 className="text-2xl font-bold" data-testid="text-service-updates-title">Service Updates</h1>
           <p className="text-sm text-muted-foreground mt-1">Latest service updates</p>
@@ -424,7 +424,7 @@ export default function ServiceUpdatesPage() {
   }
 
   return (
-    <div className="sh-page space-y-4">
+    <div className="sh-page sh-v11-service-updates space-y-4">
       <div>
         <h1 className="text-2xl font-bold" data-testid="text-service-updates-title">Service Updates</h1>
         <p className="text-sm text-muted-foreground mt-1">Latest service updates</p>
@@ -437,7 +437,7 @@ export default function ServiceUpdatesPage() {
       )}
 
       {(updates?.length ?? 0) > 0 && (
-        <div className="space-y-2" data-testid="filters-service-updates">
+        <div className="sh-v11-service-filters space-y-2" data-testid="filters-service-updates">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
             <Input
@@ -461,7 +461,7 @@ export default function ServiceUpdatesPage() {
               </button>
             )}
           </div>
-          <div className="flex flex-wrap gap-1.5" data-testid="filter-chips-services">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by service" data-testid="filter-chips-services">
             <FilterChip
               active={serviceFilter === "all"}
               onClick={() => setServiceFilter("all")}
@@ -480,7 +480,7 @@ export default function ServiceUpdatesPage() {
               </FilterChip>
             ))}
           </div>
-          <div className="flex flex-wrap gap-1.5" data-testid="filter-chips-time">
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by date" data-testid="filter-chips-time">
             {([
               { v: "today", label: "Today" },
               { v: "7d", label: "7 days" },
@@ -573,7 +573,7 @@ export default function ServiceUpdatesPage() {
       </AlertDialog>
 
       {groups.length === 0 ? (
-        <section className="rounded-xl border border-card-border bg-card overflow-hidden">
+        <section className="sh-v11-reading-panel rounded-xl border border-card-border bg-card overflow-hidden">
           <div className="flex items-center gap-3 px-5 py-4 border-b border-border">
             <SectionIcon icon={Bell} tone="bg-status-away/10 text-status-away" />
             <h2 className="text-sm font-semibold">Service updates</h2>
@@ -587,7 +587,7 @@ export default function ServiceUpdatesPage() {
           </div>
         </section>
       ) : (
-        <section className="rounded-xl border border-card-border bg-card overflow-hidden">
+        <section className="sh-v11-reading-panel rounded-xl border border-card-border bg-card overflow-hidden">
           <div className="flex items-center gap-3 px-5 py-4 border-b border-border">
             <SectionIcon icon={Bell} tone="bg-status-away/10 text-status-away" />
             <h2 className="text-sm font-semibold">Service updates</h2>
@@ -604,10 +604,14 @@ export default function ServiceUpdatesPage() {
                   <div
                     role="button"
                     tabIndex={0}
+                    aria-expanded={isExpanded}
                     id={`service-update-${group.head.id}`}
                     onClick={() => toggleGroup(group)}
-                    onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleGroup(group); } }}
-                    className={`stagger-item relative flex items-start gap-3 w-full px-5 py-3.5 cursor-pointer transition-colors hover-elevate tap-interactive ${
+                    onKeyDown={(e) => {
+                      if (e.target !== e.currentTarget) return;
+                      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleGroup(group); }
+                    }}
+                    className={`sh-v11-service-row stagger-item relative flex items-start gap-3 w-full px-5 py-3.5 cursor-pointer transition-colors hover-elevate tap-interactive ${
                       isHighlightedGroup ? "bg-primary/10 ring-2 ring-inset ring-primary/50 animate-pulse" : ""
                     }`}
                     data-testid={`row-service-update-${group.head.id}`}

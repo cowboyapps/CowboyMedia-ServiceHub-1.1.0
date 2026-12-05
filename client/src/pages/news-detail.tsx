@@ -67,7 +67,7 @@ export default function NewsDetail() {
 
   if (isLoading) {
     return (
-      <div className="sh-page space-y-4 max-w-3xl mx-auto">
+      <div className="sh-page sh-v11-news-detail space-y-4 max-w-3xl mx-auto">
         <Skeleton className="h-8 w-48" />
         <section className="rounded-xl border border-card-border bg-card overflow-hidden">
           <div className="p-6 space-y-4">
@@ -87,7 +87,7 @@ export default function NewsDetail() {
       !(error instanceof TimeoutError) && /^(4\d\d):/.test((error as Error)?.message ?? "");
     if (!isNotFound) {
       return (
-        <div className="sh-page space-y-4 max-w-3xl mx-auto">
+        <div className="sh-page sh-v11-news-detail space-y-4 max-w-3xl mx-auto">
           <QueryErrorState
             error={error}
             onRetry={() => refetch()}
@@ -107,7 +107,7 @@ export default function NewsDetail() {
 
   if (!story) {
     return (
-      <div className="text-center py-12 max-w-3xl mx-auto">
+      <div className="sh-page sh-v11-news-detail text-center py-12 max-w-3xl mx-auto">
         <Newspaper className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
         <p className="text-muted-foreground">Story not found</p>
         <Link href="/news">
@@ -120,7 +120,7 @@ export default function NewsDetail() {
   const isRich = isHtmlContent(story.content);
 
   return (
-    <div className="space-y-6 max-w-3xl mx-auto">
+    <div className="sh-page sh-v11-news-detail space-y-6 max-w-3xl mx-auto">
       <LiveConnectionBanner status={wsStatus} />
       <Link href="/news">
         <Button variant="ghost" size="sm" data-testid="button-back-news">
@@ -128,19 +128,19 @@ export default function NewsDetail() {
         </Button>
       </Link>
 
-      <section className="rounded-xl border border-card-border bg-card overflow-hidden animate-fade-in">
+      <section className="sh-v11-reading-panel rounded-xl border border-card-border bg-card overflow-hidden animate-fade-in">
         {story.imageUrl && (
           <div className="relative border-b border-border">
             <ClickableImage
               src={story.imageUrl}
               alt={story.title}
-              className="w-full h-64 object-cover"
+              className="sh-v11-article-cover w-full h-64 object-cover"
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent" />
           </div>
         )}
         
-        <div className="px-6 py-5 border-b border-border bg-card/50">
+        <div className="sh-v11-article-heading px-6 py-5 border-b border-border bg-card/50">
           <div className="space-y-3">
             <h1 className="text-2xl font-bold leading-tight" data-testid="text-story-title">{story.title}</h1>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -158,11 +158,11 @@ export default function NewsDetail() {
           </div>
         )}
 
-        <div className="p-6">
+        <div className="sh-v11-article-content">
           {isRich ? (
             <div
               ref={bodyRef}
-              className="prose prose-sm dark:prose-invert max-w-none prose-img:rounded-md prose-img:max-w-full"
+              className="sh-v11-article-body prose prose-sm dark:prose-invert max-w-none prose-img:rounded-md prose-img:max-w-full"
               data-testid="text-story-content"
               onClick={(e) => {
                 const target = e.target as HTMLElement;
@@ -183,7 +183,7 @@ export default function NewsDetail() {
               dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(story.content, { ALLOWED_TAGS: ["p", "br", "strong", "em", "u", "span", "img", "h1", "h2", "h3", "h4", "h5", "h6", "ul", "ol", "li", "blockquote", "a"], ALLOWED_ATTR: ["style", "src", "alt", "width", "height", "href", "target"] }) }}
             />
           ) : (
-            <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap" data-testid="text-story-content">
+            <div className="sh-v11-article-body prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap" data-testid="text-story-content">
               {story.content}
             </div>
           )}

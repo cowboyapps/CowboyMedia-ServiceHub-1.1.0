@@ -292,3 +292,58 @@ test("no highlight param renders rows without pulse classes", async () => {
     c.cleanup();
   }
 });
+
+test("saved service/date filters and search remain usable with long update titles", async () => {
+  const otherId = "s-2";
+  const longTitle = "Provider update " + "unbroken".repeat(40);
+  window.localStorage.setItem("service-updates:service-filter", otherId);
+  window.localStorage.setItem("service-updates:time-filter", "7d");
+  const table: RouteTable = {
+    ...baseRoutes,
+    "/api/services": { status: 200, body: [
+      { id: SERVICE_ID, name: "Email Service" },
+      { id: otherId, name: "Another service with a long name" },
+    ] },
+    "/api/service-updates": { status: 200, body: [
+      ...baseRoutes["/api/service-updates"].body as unknown[],
+      { id: "u-other", serviceId: otherId, title: longTitle, description: "Important provider information", createdAt: NOW },
+    ] },
+  };
+  const c = await mountPage(table, "");
+  try {
+    assert.equal(c.container.querySelector('[data-testid="chip-service-s-2"]')?.getAttribute("aria-pressed"), "true");
+    assert.equal(c.container.querySelector('[data-testid="chip-time-7d"]')?.getAttribute("aria-pressed"), "true");
+    assert.equal(c.container.querySelector(`[data-testid="row-service-update-${UPDATE_ID}"]`), null);
+    assert.ok(c.container.querySelector('[data-testid="text-update-title-u-other"]')?.textContent?.includes(longTitle));
+    const input = c.container.querySelector<HTMLInputElement>('[data-testid="input-search-updates"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!.call(input, "no matching update");
+      input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    });
+    await flushFrames();
+    assert.ok(c.container.querySelector('[data-testid="text-no-updates"]'));
+    await act(async () => (c.container.querySelector('[data-testid="button-clear-search"]') as HTMLButtonElement).click());
+    await flushFrames();
+    assert.ok(c.container.querySelector('[data-testid="row-service-update-u-other"]'));
+  } finally {
+    c.cleanup();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+  }
+});
+
+test("expanded update actions do not toggle their parent on keyboard input", async () => {
+  const c = await mountPage(baseRoutes, "");
+  try {
+    const row = c.container.querySelector<HTMLElement>(`[data-testid="row-service-update-${UPDATE_ID}"]`)!;
+    await act(async () => row.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+    await flushFrames();
+    assert.equal(row.getAttribute("aria-expanded"), "true");
+    const action = row.querySelector<HTMLElement>('[data-testid^="button-delete-subitem-"]')!;
+    assert.ok(action);
+    await act(async () => action.dispatchEvent(new window.KeyboardEvent("keydown", { key: " ", bubbles: true })));
+    assert.equal(row.getAttribute("aria-expanded"), "true", "keys on inner actions leave the group expanded");
+  } finally {
+    c.cleanup();
+  }
+});

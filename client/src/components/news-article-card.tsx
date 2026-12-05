@@ -27,13 +27,13 @@ export function NewsArticleCard({ id, article, messageId, onBubble = false }: {
   const story = query.data;
   const unavailable = query.isSuccess && story === null;
   return (
-    <div className={`mt-2 rounded-md border ${onBubble ? "border-primary-foreground/30 bg-primary-foreground/10" : "border-border bg-background/60"}`}>
+    <div className={`sh-news-share-card mt-2 min-w-0 max-w-full rounded-lg border ${onBubble ? "border-primary-foreground/30 bg-primary-foreground/10" : "border-border bg-background/60"}`}>
     <Link href={`/news/${encodeURIComponent(id)}`}
       className="flex items-start gap-2 rounded-md p-2 no-underline transition-colors hover-elevate tap-interactive"
       data-testid={`news-card-msg-${messageId}`} aria-label={unavailable ? "Shared news article unavailable" : `Open news article ${story?.title ?? ""}`}>
       <Newspaper className="mt-0.5 h-4 w-4 shrink-0" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-medium">
+        <span className="line-clamp-2 break-words text-xs font-semibold [overflow-wrap:anywhere]">
           {unavailable ? "News article unavailable" : story?.title ?? (query.isLoading ? "Loading news article…" : "News article")}
         </span>
         {!unavailable && !query.isError && <span className="mt-0.5 block text-[10px] opacity-80">News article</span>}
