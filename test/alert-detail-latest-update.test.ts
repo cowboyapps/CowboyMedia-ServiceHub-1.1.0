@@ -227,3 +227,47 @@ test("failed update reads show retry instead of claiming there were no updates",
     assert.equal(scrolls.length, 0);
   } finally { c.cleanup(); }
 });
+
+test("original report stays open without updates and keeps rich text and attachments", async () => {
+  const c = await mount([]);
+  try {
+    await act(async () => {
+      queryClient.setQueryData(["/api/alerts", undefined], (current: object) => ({
+        ...current,
+        description: '<p><strong>Original report</strong> <a href="https://example.com/help">Help</a></p>',
+        imageUrl: "/uploads/original.png",
+      }));
+    });
+    await flush();
+    const disclosure = c.container.querySelector<HTMLDetailsElement>("details")!;
+    assert.ok(disclosure.open, "the only available report is not hidden");
+    assert.match(disclosure.textContent!, /Original report/);
+    assert.ok(disclosure.querySelector('[data-testid="text-alert-description"] strong'));
+    assert.equal(disclosure.querySelector("a")?.getAttribute("href"), "https://example.com/help");
+    assert.equal(disclosure.querySelector("img")?.getAttribute("src"), "/uploads/original.png");
+    assert.ok(c.container.querySelector('[data-testid="button-back-alerts"]'));
+    assert.equal(c.container.querySelector('[aria-labelledby]')?.getAttribute("aria-labelledby"),
+      c.container.querySelector("h1")?.id);
+  } finally { c.cleanup(); }
+});
+
+test("latest emphasis retains update images and sanitized rich text without invented copy", async () => {
+  const c = await mount([newest]);
+  try {
+    await act(async () => {
+      queryClient.setQueryData(updatesKey, [{
+        ...newest, status: "identified", imageUrl: "/uploads/update.png",
+        message: '<p><strong>Actual update</strong></p><script>alert(1)</script>',
+      }]);
+    });
+    await flush();
+    const row = c.row("newest")!;
+    assert.ok(row.classList.contains("is-latest"));
+    assert.match(row.textContent!, /Identified/);
+    assert.ok(row.querySelector("strong"));
+    assert.equal(row.querySelector("script"), null);
+    assert.equal(row.querySelector("img")?.getAttribute("src"), "/uploads/update.png");
+    assert.equal(c.container.querySelector<HTMLDetailsElement>("details")?.open, false);
+    assert.doesNotMatch(c.container.textContent!, /nothing you need to change|#482/);
+  } finally { c.cleanup(); }
+});

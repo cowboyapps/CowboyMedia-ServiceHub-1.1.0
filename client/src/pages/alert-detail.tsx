@@ -115,7 +115,7 @@ export default function AlertDetail() {
 
   if (isLoading) {
     return (
-      <div className="sh-page space-y-6">
+      <div className="sh-page sh-v11-alert-page space-y-6">
         <Skeleton className="h-8 w-48" />
         <section className="sh-panel rounded-xl border border-card-border bg-card overflow-hidden">
           <div className="p-5 space-y-4">
@@ -145,7 +145,7 @@ export default function AlertDetail() {
       !(error instanceof TimeoutError) && /^(4\d\d):/.test((error as Error)?.message ?? "");
     if (!isNotFound) {
       return (
-        <div className="sh-page space-y-4">
+        <div className="sh-page sh-v11-alert-page space-y-4">
           <QueryErrorState
             error={error}
             onRetry={() => refetch()}
@@ -154,9 +154,7 @@ export default function AlertDetail() {
             data-testid="error-alert-detail"
           />
           <div className="text-center">
-            <Link href="/alerts">
-              <Button variant="ghost">Back to Alerts</Button>
-            </Link>
+            <Link href="/alerts" className="sh-v11-alert-back">Back to alerts</Link>
           </div>
         </div>
       );
@@ -165,12 +163,10 @@ export default function AlertDetail() {
 
   if (!alert) {
     return (
-      <div className="sh-page text-center py-12">
+      <div className="sh-page sh-v11-alert-page text-center py-12">
         <AlertTriangle className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
         <p className="text-muted-foreground">Alert not found</p>
-        <Link href="/alerts">
-          <Button variant="ghost" className="mt-2">Back to Alerts</Button>
-        </Link>
+        <Link href="/alerts" className="sh-v11-alert-back">Back to alerts</Link>
       </div>
     );
   }
@@ -178,77 +174,71 @@ export default function AlertDetail() {
   const severityPillCls = alertSeverityMeta(alert.severity).pill;
 
   return (
-    <div className="sh-page space-y-6">
-      <Link href="/alerts">
-        <Button variant="ghost" size="sm" data-testid="button-back-alerts">
-          <ArrowLeft className="w-4 h-4 mr-1" /> Back to Alerts
-        </Button>
+    <div className="sh-page sh-v11-alert-page space-y-5">
+      <Link href="/alerts" className="sh-v11-alert-back" data-testid="button-back-alerts">
+        <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Back to alerts
       </Link>
 
-      <section className="sh-panel rounded-xl border border-card-border bg-card overflow-hidden">
-        <div className="px-4 py-3 border-b border-border bg-card/50">
-          <div className="flex items-start justify-between gap-3 flex-wrap">
-            <div className="space-y-1.5">
-              <h1 className="sh-page-title text-xl font-bold" data-testid="text-alert-title">{alert.title}</h1>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${severityPillCls}`}>
-                  {alertSeverityLabel(alert.severity)}
-                </span>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusPill[alert.status] || "bg-muted text-muted-foreground"}`} data-testid="badge-alert-status">
-                  {alertStatusLabel(alert.status)}
-                </span>
-                {updatesLoaded && updates?.length === 0 && <LatestPill />}
-                {alertServiceNames.map((name, i) => (
-                  <span key={i} className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground" data-testid={`badge-alert-service-${i}`}>
-                    {name}
-                  </span>
-                ))}
-              </div>
-            </div>
-            {updatesLoaded && latestUpdate && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="min-h-11 sm:min-h-8 text-primary"
-                onClick={viewLatestUpdate}
-                data-testid="button-view-latest-update"
-              >
-                <ArrowDown className="h-4 w-4" aria-hidden="true" />
-                View latest update
-              </Button>
-            )}
-          </div>
-        </div>
-        <div className="px-4 py-4 space-y-4">
-          <RichTextContent content={alert.description} className="text-sm" testId="text-alert-description" />
-          {alert.imageUrl && (
-            <ClickableImage src={alert.imageUrl} alt="Alert attachment" className="max-h-48 rounded-md" />
-          )}
-          <div className="flex items-center gap-4 text-xs text-muted-foreground flex-wrap pt-2">
-            <span className="flex items-center gap-1">
-              <Clock className="w-3.5 h-3.5" />
-              Created {format(new Date(alert.createdAt), "MMM d, yyyy 'at' h:mm a")}
+      <section className={`sh-v11-alert-hero sh-v11-alert-${alert.status}`} aria-labelledby="text-alert-title">
+        <div className="sh-v11-alert-heading">
+          <p className="sh-v11-alert-eyebrow">Service incident</p>
+          <h1 id="text-alert-title" className="sh-page-title" data-testid="text-alert-title">{alert.title}</h1>
+          <div className="sh-v11-alert-tags">
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${severityPillCls}`}>
+              {alertSeverityLabel(alert.severity)}
             </span>
-            {alert.resolvedAt && (
-              <span className="flex items-center gap-1">
-                <CheckCircle className="w-3.5 h-3.5" />
-                Resolved {format(new Date(alert.resolvedAt), "MMM d, yyyy 'at' h:mm a")}
+            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusPill[alert.status] || "bg-muted text-muted-foreground"}`} data-testid="badge-alert-status">
+              {alertStatusLabel(alert.status)}
+            </span>
+            {updatesLoaded && updates?.length === 0 && <LatestPill />}
+            {alertServiceNames.map((name, i) => (
+              <span key={i} className="rounded-full px-2.5 py-1 text-xs font-medium bg-muted text-muted-foreground" data-testid={`badge-alert-service-${i}`}>
+                {name}
               </span>
-            )}
+            ))}
           </div>
+          {updatesLoaded && latestUpdate && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="min-h-11 sh-v11-view-latest"
+              onClick={viewLatestUpdate}
+              data-testid="button-view-latest-update"
+            >
+              <ArrowDown className="h-4 w-4" aria-hidden="true" />
+              View latest update
+            </Button>
+          )}
         </div>
+
+        <details className="sh-v11-original-report" open={!latestUpdate}>
+          <summary>
+            <span>Original report</span>
+            <span className="sh-v11-report-meta">Started {format(new Date(alert.createdAt), "MMM d")}</span>
+          </summary>
+          <div className="sh-v11-report-content">
+            <RichTextContent content={alert.description} className="text-sm" testId="text-alert-description" />
+            {alert.imageUrl && (
+              <ClickableImage src={alert.imageUrl} alt="Alert attachment" className="max-h-48 rounded-md" />
+            )}
+            <div className="sh-v11-alert-times">
+              <span><Clock className="w-3.5 h-3.5" /> Reported {format(new Date(alert.createdAt), "MMM d, yyyy 'at' h:mm a")}</span>
+              {alert.resolvedAt && (
+                <span><CheckCircle className="w-3.5 h-3.5" /> Resolved {format(new Date(alert.resolvedAt), "MMM d, yyyy 'at' h:mm a")}</span>
+              )}
+            </div>
+          </div>
+        </details>
       </section>
 
-      <section className="sh-panel rounded-xl border border-card-border bg-card overflow-hidden">
-        <div className="sh-section-head flex items-center justify-between px-5 py-4 border-b border-border">
-          <h2 className="text-sm font-semibold flex items-center gap-3">
-            <SectionIcon icon={Activity} tone="bg-primary/10 text-primary" />
-            Updates Timeline
-          </h2>
+      <section className="sh-v11-timeline" aria-label="Incident updates">
+        <div className="sh-v11-timeline-head">
+          <h2><SectionIcon icon={Activity} tone="bg-primary/10 text-primary" /> Incident updates</h2>
+          {updatesLoaded && updates && <span className="sh-v11-update-count">{updates.length} {updates.length === 1 ? "update" : "updates"}</span>}
         </div>
         
         {updatesLoading ? (
-          <div className="divide-y divide-border">
+          <div className="sh-v11-update-list">
             {Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="px-5 py-3.5 space-y-2">
                 <Skeleton className="h-4 w-32" />
@@ -270,13 +260,13 @@ export default function AlertDetail() {
             <p className="text-sm text-muted-foreground">No updates posted yet</p>
           </div>
         ) : (
-          <ul className="divide-y divide-border">
+          <ul className="sh-v11-update-list">
             {updates.map((update) => (
               <li
                 key={update.id}
                 ref={update.id === latestUpdate?.id ? latestUpdateRef : undefined}
                 tabIndex={-1}
-                className="px-4 py-4 flex gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                className={`sh-v11-update-row ${update.id === latestUpdate?.id ? "is-latest" : ""}`}
                 // The app header sits outside the scroll container. Leave a
                 // top gap there and clearance for the fixed phone navigation.
                 style={{
@@ -285,20 +275,18 @@ export default function AlertDetail() {
                 }}
                 data-testid={`alert-update-${update.id}`}
               >
-                <div className="mt-0.5 shrink-0">
-                  <StatusIcon status={update.status} />
-                </div>
-                <div className="flex-1 min-w-0 space-y-2">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${statusPill[update.status] || "bg-muted text-muted-foreground"}`} data-testid={`badge-alert-update-status-${update.id}`}>
+                <div className="sh-v11-timeline-marker" aria-hidden="true"><StatusIcon status={update.status} /></div>
+                <div className="sh-v11-update-body">
+                  <div className="sh-v11-update-meta flex-wrap">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusPill[update.status] || "bg-muted text-muted-foreground"}`} data-testid={`badge-alert-update-status-${update.id}`}>
                       {alertStatusLabel(update.status)}
                     </span>
                     {update.id === latestUpdate?.id && <LatestPill />}
-                    <span className="text-xs text-muted-foreground">
+                    <span className="sh-v11-update-date">
                       {format(new Date(update.createdAt), "MMM d, yyyy 'at' h:mm a")}
                     </span>
                   </div>
-                  <RichTextContent content={update.message} className="text-sm" testId={`text-alert-update-message-${update.id}`} />
+                  <RichTextContent content={update.message} className="text-sm sh-v11-rich-text" testId={`text-alert-update-message-${update.id}`} />
                   {update.imageUrl && (
                     <ClickableImage src={update.imageUrl} alt="Update attachment" className="max-h-32 rounded-md mt-2" />
                   )}

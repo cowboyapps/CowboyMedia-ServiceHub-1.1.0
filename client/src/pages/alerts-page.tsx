@@ -98,8 +98,8 @@ export default function AlertsPage() {
   const resolvedAlerts = alerts?.filter((a) => a.status === "resolved") || [];
 
   return (
-    <div className="sh-page space-y-6">
-      <PageHeader title="Service Alerts" subtitle="Track incidents and service disruptions" testId="text-alerts-title" />
+    <div className="sh-page sh-v11-alerts-list-page space-y-6">
+      <PageHeader title="Service alerts" subtitle="Clear updates when a service needs attention." testId="text-alerts-title" />
 
       {alertsError ? (
         <QueryErrorState
@@ -121,8 +121,8 @@ export default function AlertsPage() {
         </TabsList>
 
         <TabsContent value="active" className="mt-4">
-          <section className="sh-panel rounded-xl border border-card-border bg-card overflow-hidden">
-            <div className="sh-section-head flex items-center justify-between px-5 py-4 border-b border-border">
+          <section className="sh-panel sh-v11-alert-list-panel rounded-xl border border-card-border bg-card overflow-hidden">
+            <div className="sh-section-head sh-v11-list-section-head flex items-center justify-between px-5 py-4 border-b border-border">
               <h2 className="text-sm font-semibold flex items-center gap-3">
                 <SectionIcon icon={AlertTriangle} tone="bg-status-away/10 text-status-away" />
                 Active incidents
@@ -142,20 +142,20 @@ export default function AlertsPage() {
                 <p className="text-sm text-muted-foreground mt-1">No active incidents at this time</p>
               </div>
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="sh-v11-alert-list divide-y divide-border">
                 {activeAlerts.map((alert) => {
                   const meta = alertSeverityMeta(alert.severity);
                   return (
                     <li key={alert.id}>
                       <Link
                         href={`/alerts/${alert.id}`}
-                        className="sh-row flex items-start gap-3 px-4 py-3 hover-elevate"
+                        className="sh-row sh-v11-alert-list-row flex items-start gap-3 px-4 py-3 hover-elevate"
                         data-testid={`card-alert-${alert.id}`}
                       >
                         <span className={`mt-1.5 h-2.5 w-2.5 rounded-full shrink-0 ${meta.dot}`} />
                         <div className="flex-1 min-w-0 space-y-1.5">
-                          <p className="break-words text-sm font-semibold">{alert.title}</p>
-                          <p className="text-xs text-muted-foreground line-clamp-1">{stripHtml(alert.description)}</p>
+                          <p className="sh-v11-list-title break-words text-sm font-semibold">{alert.title}</p>
+                          <p className="sh-v11-list-excerpt text-xs text-muted-foreground line-clamp-1">{stripHtml(alert.description)}</p>
                           <div className="flex items-center gap-2 flex-wrap">
                             <SeverityPill severity={alert.severity} />
                             <StatusPill status={alert.status} />
@@ -178,27 +178,29 @@ export default function AlertsPage() {
         </TabsContent>
 
         <TabsContent value="resolved" className="mt-4">
-          <section className="sh-panel rounded-xl border border-card-border bg-card overflow-hidden">
-            <div className="sh-section-head flex items-center justify-between px-5 py-4 border-b border-border">
+          <section className="sh-panel sh-v11-alert-list-panel rounded-xl border border-card-border bg-card overflow-hidden">
+            <div className="sh-section-head sh-v11-list-section-head flex items-center justify-between px-5 py-4 border-b border-border">
               <h2 className="text-sm font-semibold flex items-center gap-3">
                 <SectionIcon icon={CheckCircle2} tone="bg-status-online/10 text-status-online" />
                 Resolved incidents
               </h2>
             </div>
-            {resolvedAlerts.length === 0 ? (
+            {alertsLoading ? (
+              <RowSkeletons />
+            ) : resolvedAlerts.length === 0 ? (
               <EmptyState icon={CheckCircle2} title="No resolved incidents yet" hint="Resolved incidents will be archived here." />
             ) : (
-              <ul className="divide-y divide-border">
+              <ul className="sh-v11-alert-list divide-y divide-border">
                 {resolvedAlerts.map((alert) => (
                   <li key={alert.id}>
                     <Link
                       href={`/alerts/${alert.id}`}
-                      className="sh-row flex items-start gap-3 px-4 py-3 hover-elevate"
+                      className="sh-row sh-v11-alert-list-row flex items-start gap-3 px-4 py-3 hover-elevate"
                       data-testid={`card-alert-resolved-${alert.id}`}
                     >
                       <span className="mt-1.5 h-2.5 w-2.5 rounded-full bg-status-online shrink-0" />
                       <div className="flex-1 min-w-0 space-y-1.5">
-                        <p className="break-words text-sm font-semibold">{alert.title}</p>
+                        <p className="sh-v11-list-title break-words text-sm font-semibold">{alert.title}</p>
                         <div className="flex items-center gap-2 flex-wrap">
                           <StatusPill status="resolved" />
                           {alert.serviceIds?.map((sid) => serviceMap.get(sid) && (
