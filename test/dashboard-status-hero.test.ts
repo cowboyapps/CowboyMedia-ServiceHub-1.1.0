@@ -205,6 +205,39 @@ async function mountDashboard(table: RouteTable): Promise<MountResult> {
   };
 }
 
+test("unread support notifications link to tickets without adding a help action to the incident", async () => {
+  const c = await mountDashboard({
+    "/api/services": { status: 200, body: [service("s1", "operational")] },
+    "/api/alerts": { status: 200, body: [alert("a1", "medium")] },
+    "/api/ticket-notifications/unread-count": { status: 200, body: { count: 2 } },
+  });
+  try {
+    const unread = findByTestId(c.container, "link-dashboard-unread-tickets");
+    assert.equal(unread?.getAttribute("href"), "/tickets");
+    assert.match(unread?.textContent ?? "", /2 unread support notifications/);
+    const hero = findByTestId(c.container, "hero-status")?.closest("section");
+    assert.ok(hero);
+    assert.equal(hero.querySelector('a[href="/tickets"]'), null);
+    assert.doesNotMatch(hero.textContent ?? "", /Get help|Contact/);
+  } finally { c.cleanup(); }
+});
+
+test("support lists the most recently updated open tickets first and hides zero unread counts", async () => {
+  const c = await mountDashboard({
+    "/api/tickets": { status: 200, body: [
+      { id: "older", subject: "Older request", status: "open", createdAt: "2026-01-01T10:00:00Z" },
+      { id: "closed", subject: "Closed request", status: "closed", createdAt: "2026-02-05T10:00:00Z" },
+      { id: "recent", subject: "Recent reply", status: "open", createdAt: "2026-01-01T10:00:00Z", lastCommunicationAt: "2026-02-01T10:00:00Z" },
+    ] },
+    "/api/ticket-notifications/unread-count": { status: 200, body: { count: 0 } },
+  });
+  try {
+    assert.deepEqual([...c.container.querySelectorAll('[data-testid^="ticket-row-"]')].map(el => el.getAttribute("data-testid")), ["ticket-row-recent", "ticket-row-older"]);
+    assert.equal(findByTestId(c.container, "link-dashboard-unread-tickets"), null);
+    assert.ok(c.container.querySelector(".af-dashboard-grid"), "secondary sections share the responsive layout");
+  } finally { c.cleanup(); }
+});
+
 test("green all-clear hero when every service is operational and no active alerts", async () => {
   const c = await mountDashboard({
     "/api/services": { status: 200, body: [service("s1", "operational"), service("s2", "operational")] },

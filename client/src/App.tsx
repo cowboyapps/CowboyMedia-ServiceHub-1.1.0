@@ -256,7 +256,7 @@ function AuthenticatedLayout() {
   return (
     <SidebarProvider style={style as React.CSSProperties}>
       <div
-        className="flex w-full overflow-hidden"
+        className="sh-v11-app flex w-full overflow-hidden"
         style={{
           height:
             "calc(100dvh - var(--sat, env(safe-area-inset-top, 0px)) - var(--sab, env(safe-area-inset-bottom, 0px)))",
@@ -269,16 +269,16 @@ function AuthenticatedLayout() {
           <header className="sh-app-header relative flex items-center flex-shrink-0 px-3 py-2.5 border-b bg-muted min-h-[3rem]">
             <div className="z-10">
               {isMobile ? (
-                <Link href="/" className="flex items-center gap-1.5 no-underline tap-interactive rounded-lg px-2.5 py-1.5 border border-border bg-background/60 hover-elevate transition-colors" data-testid="link-header-dashboard">
+                <Link href="/" aria-label="Dashboard" aria-current={location === "/" ? "page" : undefined} className="sh-home-control flex items-center gap-1.5 no-underline tap-interactive rounded-lg px-2.5 py-1.5 border border-border bg-background/60 hover-elevate transition-colors" data-testid="link-header-dashboard">
                   <Home className="w-4 h-4 text-primary" />
-                  <span className="text-xs font-semibold text-foreground">Dashboard</span>
+                  <span className="sr-only">Dashboard</span>
                 </Link>
               ) : (
                 <SidebarTrigger className="h-10 w-10 min-h-[40px] min-w-[40px] [&_svg]:!h-5 [&_svg]:!w-5" data-testid="button-sidebar-toggle" />
               )}
             </div>
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <Link href="/" className="pointer-events-auto" data-testid="link-header-home">
+            <div className="sh-header-brand">
+              <Link href="/" aria-label="CowboyMedia ServiceHub dashboard" data-testid="link-header-home">
                 <BrandLogo className={`${isMobile ? "h-9" : "h-8"} cursor-pointer`} />
               </Link>
             </div>
@@ -286,7 +286,7 @@ function AuthenticatedLayout() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-9 gap-2 px-2 sm:px-3 text-muted-foreground hover:text-foreground"
+                className="sh-search-control h-11 min-w-11 gap-2 px-2 sm:px-3 text-muted-foreground hover:text-foreground"
                 onClick={() => window.dispatchEvent(new Event("open-command-palette"))}
                 data-testid="button-open-command-palette"
                 aria-label="Open search"

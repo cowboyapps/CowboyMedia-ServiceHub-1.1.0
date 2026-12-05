@@ -240,6 +240,8 @@ for (const role of ["admin", "master_admin"]) {
     try {
       const admin = container.querySelector('[data-testid="link-bottom-nav-admin"]');
       assert.equal(admin?.getAttribute("href"), "/admin");
+      assert.equal(admin?.getAttribute("aria-current"), "page");
+      assert.equal(container.querySelector('[data-testid="link-bottom-nav-services"]')?.getAttribute("aria-current"), null);
       assert.ok(admin?.textContent?.includes("Admin"));
       assert.equal(container.querySelector('[data-testid="badge-bottom-nav-admin"]')?.textContent, "5");
       assert.equal(container.querySelector('[data-testid="link-bottom-nav-news"]'), null);

@@ -129,6 +129,7 @@ export function BottomNav() {
         className="sh-bottom-nav fixed bottom-0 left-0 right-0 z-50 border-t border-border/60 bg-background/80 backdrop-blur-xl supports-[not(backdrop-filter:blur(0px))]:bg-background"
         style={{ paddingBottom: "var(--sab, env(safe-area-inset-bottom, 0px))" }}
         data-testid="nav-bottom"
+        aria-label="Main navigation"
       >
         <div className="flex items-center justify-around h-14">
           {tabs.map((tab) => {
@@ -145,6 +146,9 @@ export function BottomNav() {
                   }}
                   className="group flex flex-col items-center justify-center flex-1 h-full relative tap-interactive"
                   data-testid="button-bottom-nav-more"
+                  aria-label="More options"
+                  aria-expanded={moreOpen}
+                  aria-haspopup="dialog"
                 >
                   <div className={`relative flex items-center justify-center rounded-full px-4 py-1 transition-all duration-200 ease-out group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${moreHighlighted ? "bg-primary/10 dark:bg-primary/20" : "bg-transparent"}`}>
                     <Icon className={`w-[22px] h-[22px] ${moreHighlighted ? "text-primary" : "text-muted-foreground"}`} strokeWidth={moreHighlighted ? 2.4 : 2} />
@@ -164,6 +168,7 @@ export function BottomNav() {
                 onClick={() => hapticLight()}
                 className="group flex flex-col items-center justify-center flex-1 h-full relative tap-interactive no-underline"
                 data-testid={`link-bottom-nav-${tab.label.toLowerCase()}`}
+                aria-current={active ? "page" : undefined}
               >
                 <div className={`relative flex items-center justify-center rounded-full px-4 py-1 transition-all duration-200 ease-out group-active:scale-90 motion-reduce:transition-none motion-reduce:group-active:scale-100 ${active ? "bg-primary/10 dark:bg-primary/20" : "bg-transparent"}`}>
                   <Icon className={`w-[22px] h-[22px] ${active ? "text-primary" : "text-muted-foreground"}`} strokeWidth={active ? 2.4 : 2} />
@@ -181,7 +186,7 @@ export function BottomNav() {
       </nav>
 
       <Sheet open={moreOpen} onOpenChange={setMoreOpen}>
-        <SheetContent side="bottom" className="rounded-t-2xl bg-muted/60 dark:bg-background px-4 pt-3 pb-4 max-h-[80dvh] overflow-y-auto" overlayStyle={{ bottom: "calc(3.5rem + var(--sab, env(safe-area-inset-bottom, 0px)))" }} style={{ bottom: "calc(3.5rem + var(--sab, env(safe-area-inset-bottom, 0px)))" }}>
+        <SheetContent side="bottom" className="sh-v11-app sh-v11-more rounded-t-2xl bg-muted/60 dark:bg-background px-4 pt-3 pb-4 max-h-[80dvh] overflow-y-auto" overlayStyle={{ bottom: "calc(3.5rem + var(--sab, env(safe-area-inset-bottom, 0px)))" }} style={{ bottom: "calc(3.5rem + var(--sab, env(safe-area-inset-bottom, 0px)))" }}>
           <VisuallyHidden>
             <SheetTitle>More Options</SheetTitle>
           </VisuallyHidden>

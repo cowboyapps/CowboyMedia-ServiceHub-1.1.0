@@ -59,17 +59,18 @@ export default function Dashboard() {
   const uptimeQuery = useQuery<UptimeSummary>({ queryKey: ["/api/services-uptime-summary"] });
   const newsQuery = useQuery<NewsStory[]>({ queryKey: ["/api/news"] });
   const ticketsQuery = useQuery<TicketType[]>({ queryKey: ["/api/tickets"] });
+  const ticketNotifications = useQuery<{ count: number }>({
+    queryKey: ["/api/ticket-notifications/unread-count"], enabled: !!user,
+  });
   const updatesQuery = useQuery<ServiceUpdate[]>({ queryKey: ["/api/service-updates"], enabled: !!user });
   const promosQuery = useQuery<Promotion[]>({ queryKey: ["/api/promotions"], enabled: !!user, ...liveQueryOptions });
   const { data: unreadUpdateIds } = useQuery<string[]>({
     queryKey: ["/api/content-notifications/unread-references", "service-updates"],
-    queryFn: async () => { const res = await fetch("/api/content-notifications/unread-references/service-updates", { credentials: "include" }); if (!res.ok) return []; return res.json(); },
-    enabled: !!user, refetchInterval: 15000,
+    enabled: !!user, ...liveQueryOptions, refetchInterval: 60_000,
   });
   const { data: unreadNewsIds } = useQuery<string[]>({
     queryKey: ["/api/content-notifications/unread-references", "news"],
-    queryFn: async () => { const res = await fetch("/api/content-notifications/unread-references/news", { credentials: "include" }); if (!res.ok) return []; return res.json(); },
-    enabled: !!user, refetchInterval: 15000,
+    enabled: !!user, ...liveQueryOptions, refetchInterval: 60_000,
   });
   const [, tick] = useState(0);
   useEffect(() => { const timer = setInterval(() => tick(n => n + 1), 60_000); return () => clearInterval(timer); }, []);
@@ -95,7 +96,10 @@ export default function Dashboard() {
   const href = health.mode === "monitoring" && health.monitoring.length > 1 ? "/alerts" : primary ? `/alerts/${primary.id}` : issue ? "/alerts" : "/services";
   const canViewLatest = !!primary && !!latestUpdate && !alertUpdates.isError && !alertUpdates.isLoading;
   const actionHref = primary ? `/alerts/${primary.id}${canViewLatest ? "?latest=1" : ""}` : href;
-  const openTickets = (ticketsQuery.data ?? []).filter(ticket => ticket.status === "open");
+  const openTickets = (ticketsQuery.data ?? []).filter(ticket => ticket.status === "open").sort((a, b) =>
+    (dashboardDate(b.lastCommunicationAt ?? b.createdAt)?.getTime() ?? 0) -
+    (dashboardDate(a.lastCommunicationAt ?? a.createdAt)?.getTime() ?? 0));
+  const unreadTicketCount = ticketNotifications.data?.count ?? 0;
   const unreadUpdates = new Set(unreadUpdateIds ?? []);
   const unreadNews = new Set(unreadNewsIds ?? []);
   const firstName = user?.fullName?.trim().split(/\s+/)[0];
@@ -127,6 +131,7 @@ export default function Dashboard() {
       </section>}
     {!uncertain && health.active.length > 1 && <Link href="/alerts" className="af-row" data-testid="link-view-all-alerts"><span className="af-row-title">View all {health.active.length} active alerts<span className="af-row-meta">Includes service issues and alerts being monitored</span></span><ChevronRight size={16} /></Link>}
 
+    <div className="af-dashboard-grid">
     <Section title="Your services" icon={Activity} href="/services" action="See all">
       {servicesQuery.isLoading ? <RowsLoading /> : servicesQuery.isError ? <QueryErrorState error={servicesQuery.error} onRetry={() => void servicesQuery.refetch()} isRetrying={servicesQuery.isFetching} resourceName="services" data-testid="error-dashboard-services" className="py-4" /> : !displayServices.length ? <div className="af-content">No services to display. <Link href="/settings" className="af-small-link" data-testid="link-follow-services">Follow services</Link></div> : displayServices.map(service => {
         const monitoring = !uncertain && health.monitoring.some(alert => alert.serviceIds.includes(service.id)) && service.status === "operational";
@@ -141,7 +146,8 @@ export default function Dashboard() {
       {!user?.subscribedServices?.length && displayServices.length > 0 && <div className="af-content"><Link href="/settings" className="af-small-link" data-testid="link-follow-services">Follow your services for personalized updates</Link></div>}
     </Section>
 
-    <Section title="Support" icon={LifeBuoy} href="/tickets" action="Get help">
+    <Section title="Support" icon={LifeBuoy} href="/tickets" action="View tickets">
+      {unreadTicketCount > 0 && <Link href="/tickets" className="af-unread-notice" data-testid="link-dashboard-unread-tickets"><MessageSquare size={17} aria-hidden="true" /><span>{unreadTicketCount} unread support {unreadTicketCount === 1 ? "notification" : "notifications"}<small>View your ticket updates</small></span><ArrowRight size={16} aria-hidden="true" /></Link>}
       {ticketsQuery.isLoading ? <RowsLoading /> : ticketsQuery.isError ? <QueryErrorState error={ticketsQuery.error} onRetry={() => void ticketsQuery.refetch()} isRetrying={ticketsQuery.isFetching} resourceName="tickets" data-testid="error-dashboard-tickets" className="py-4" /> : <>
         {openTickets.length > 0 ? openTickets.slice(0, 4).map(ticket => <Link href={`/tickets/${ticket.id}`} className="af-row" key={ticket.id} data-testid={`ticket-row-${ticket.id}`}><span className="af-support-icon"><MessageSquare size={16} /></span><span className="af-support-copy">{ticket.subject}<small>Updated {relative(ticket.lastCommunicationAt ?? ticket.createdAt)}</small></span><span className={`af-pill ${ticketStatusPill[ticket.status] ?? "neutral"}`}>{ticket.status}</span><ChevronRight size={15} /></Link>) : <p className="af-content">You don’t have any open tickets.</p>}
         {openTickets.length > 0 && <p className="af-content" data-testid="text-open-tickets-count">{openTickets.length} open {openTickets.length === 1 ? "ticket" : "tickets"}</p>}
@@ -156,6 +162,7 @@ export default function Dashboard() {
       {newsQuery.isLoading ? <RowsLoading /> : newsQuery.isError ? <QueryErrorState error={newsQuery.error} onRetry={() => void newsQuery.refetch()} isRetrying={newsQuery.isFetching} resourceName="news" data-testid="error-dashboard-news" className="py-4" /> : !newsQuery.data?.length ? <p className="af-content">No news stories yet</p> : newsQuery.data.slice(0, 3).map(story => <Link href={`/news/${story.id}`} className="af-row" key={story.id} data-testid={`news-row-${story.id}`}><span className="af-row-title">{story.title} {unreadNews.has(story.id) && <NewBadge />}<span className="af-row-meta">{dashboardDate(story.createdAt) ? format(new Date(story.createdAt), "MMM d") : "Date unavailable"}</span><span className="af-update-excerpt line-clamp-2">{stripHtml(story.content)}</span></span><ChevronRight size={15} /></Link>)}
     </Section>
     {promosQuery.isError ? <Section title="Customer offers" icon={Gift} href="/promotions" action="See offers"><QueryErrorState error={promosQuery.error} onRetry={() => void promosQuery.refetch()} isRetrying={promosQuery.isFetching} resourceName="offers" className="py-4" /></Section> : promosQuery.isLoading ? <Section title="Customer offers" icon={Gift} href="/promotions" action="See offers"><RowsLoading /></Section> : <PromoOffers promotions={promosQuery.data ?? []} />}
+    </div>
     {!uncertain && checkedAt > 0 && <div className="af-footer"><Clock3 size={10} aria-hidden="true" />Status checked {relative(checkedAt)}</div>}
   </div>;
 }

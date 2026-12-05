@@ -1,0 +1,146 @@
+/* Approved version 11 canvas translated to the authenticated app.
+   Keep theme overrides scoped: the public status and sign-in screens are unchanged. */
+.sh-v11-app {
+  --background: 210 30% 98%;
+  --foreground: 224 27% 15%;
+  --card: 0 0% 100%;
+  --card-foreground: 224 27% 15%;
+  --card-border: 215 22% 86%;
+  --border: 215 22% 86%;
+  --muted: 214 26% 94%;
+  --muted-foreground: 219 15% 40%;
+  --primary: 169 77% 25%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 169 30% 92%;
+  --accent-foreground: 224 27% 15%;
+  --input: 215 22% 78%;
+  --ring: 169 77% 25%;
+  --sidebar-background: 215 28% 96%;
+  --sidebar-foreground: 224 27% 15%;
+  --sidebar-primary: 169 77% 25%;
+  --sidebar-primary-foreground: 0 0% 100%;
+  --sidebar-accent: 169 30% 90%;
+  --sidebar-accent-foreground: 224 27% 15%;
+  --sidebar-border: 215 22% 86%;
+  --sidebar-ring: 169 77% 25%;
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
+  color: hsl(var(--foreground));
+  background: hsl(var(--background));
+}
+.dark .sh-v11-app {
+  --background: 224 27% 10%;
+  --foreground: 210 24% 93%;
+  --card: 224 23% 13%;
+  --card-foreground: 210 24% 93%;
+  --card-border: 220 19% 22%;
+  --border: 220 19% 22%;
+  --muted: 222 20% 17%;
+  --muted-foreground: 215 13% 67%;
+  --primary: 169 58% 55%;
+  --primary-foreground: 224 27% 10%;
+  --accent: 222 19% 20%;
+  --accent-foreground: 210 24% 93%;
+  --input: 220 19% 28%;
+  --ring: 169 58% 55%;
+  --sidebar-background: 224 27% 9%;
+  --sidebar-foreground: 210 24% 93%;
+  --sidebar-primary: 169 58% 55%;
+  --sidebar-primary-foreground: 224 27% 10%;
+  --sidebar-accent: 222 19% 20%;
+  --sidebar-accent-foreground: 210 24% 93%;
+  --sidebar-border: 220 19% 22%;
+  --sidebar-ring: 169 58% 55%;
+  --sh-positive-text: 151 53% 65%;
+  --sh-warning-text: 38 88% 68%;
+  --sh-danger-text: 3 80% 72%;
+}
+.sh-v11-app .sh-app-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 16px;
+  background: hsl(var(--background) / .96);
+}
+.sh-v11-app .sh-header-brand { min-width: 0; }
+.sh-v11-app .sh-header-brand a { display: flex; width: fit-content; max-width: 100%; }
+.sh-v11-app .sh-header-brand img { width: auto; max-width: 100%; height: 32px; object-fit: contain; }
+.sh-v11-app .sh-home-control { min-width: 44px; min-height: 44px; padding: 10px; justify-content: center; border-radius: 12px; }
+.sh-v11-app .sh-home-control[aria-current="page"] { border-color: hsl(var(--primary) / .4); background: hsl(var(--primary) / .1); }
+.sh-v11-app .sh-app-header > :last-child { gap: 0; }
+.sh-v11-app .sh-app-header button { min-width: 44px; min-height: 44px; }
+.sh-v11-app .sh-bottom-nav {
+  background: hsl(var(--background) / .97);
+  border-color: hsl(var(--border));
+  box-shadow: 0 -8px 28px hsl(224 40% 3% / .08);
+}
+.sh-v11-app .sh-bottom-nav :is(a, button) { min-width: 0; }
+.sh-v11-app .sh-bottom-nav :is(a, button):focus-visible,
+.sh-v11-app .sh-app-header :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: -3px; }
+.sh-v11-app .sh-bottom-nav [aria-current="page"] svg { stroke-width: 2.4; }
+.sh-v11-app.sh-v11-more { background: hsl(var(--background)); }
+.sh-v11-app .af-page { max-width: 1040px; width: 100%; padding: 4px 4px 20px; }
+.sh-v11-app .af-greeting { padding: 4px 1px 22px; }
+.sh-v11-app .af-kicker { font-size: 10px; font-weight: 800; letter-spacing: .14em; }
+.sh-v11-app .af-greeting h1 { font-size: clamp(24px, 4vw, 32px); font-weight: 800; letter-spacing: -.045em; line-height: 1.2; margin-top: 6px; overflow-wrap: anywhere; }
+.sh-v11-app .af-greeting p { margin-top: 7px; font-size: 13px; }
+.sh-v11-app .af-incident { position: relative; border-radius: 18px; background: linear-gradient(120deg, hsl(38 70% 45% / .15), hsl(var(--card)) 75%); }
+.sh-v11-app .af-incident::after { content: ""; position: absolute; right: -40px; top: -70px; width: 210px; height: 210px; border: 1px solid hsl(38 80% 70% / .1); border-radius: 50%; box-shadow: 0 0 0 24px hsl(38 80% 70% / .025), 0 0 0 52px hsl(38 80% 70% / .02); pointer-events: none; }
+.sh-v11-app .af-incident.af-calm { background: linear-gradient(120deg, hsl(var(--primary) / .12), hsl(var(--card)) 75%); border-color: hsl(var(--primary) / .32); }
+.sh-v11-app .af-incident.af-critical { background: linear-gradient(120deg, hsl(3 75% 50% / .13), hsl(var(--card)) 75%); border-color: hsl(var(--sh-danger-text) / .4); }
+.sh-v11-app .af-critical .af-state-icon { color: hsl(var(--sh-danger-text)); background: hsl(var(--sh-danger-text) / .12); }
+.sh-v11-app .af-incident.af-watch { background: linear-gradient(120deg, hsl(var(--primary) / .12), hsl(var(--card)) 75%); }
+.sh-v11-app .af-incident.af-uncertain { background: hsl(var(--card)); }
+.sh-v11-app .af-incident-head { padding: 18px 20px 12px; }
+.sh-v11-app .af-incident h2 { position: relative; padding-inline: 20px; font-size: clamp(21px, 3vw, 27px); font-weight: 800; letter-spacing: -.035em; line-height: 1.25; }
+.sh-v11-app .af-subtitle { margin: 9px 20px 0; font-size: 13px; line-height: 1.6; }
+.sh-v11-app .af-affected { padding: 14px 20px; }
+.sh-v11-app .af-chip { max-width: 100%; }
+.sh-v11-app .af-update { margin: 4px 20px; padding: 14px; border: 1px solid hsl(var(--primary) / .24); border-radius: 12px; background: hsl(var(--primary) / .065); }
+.sh-v11-app .af-update-top { flex-wrap: wrap; gap: 5px 12px; margin-bottom: 7px; }
+.sh-v11-app .af-update-top strong { color: hsl(var(--primary)); font-size: 11px; letter-spacing: .05em; }
+.sh-v11-app .af-update-top time { font-family: var(--font-mono); white-space: normal; font-size: 10px; }
+.sh-v11-app .af-update p { font-size: 14px; line-height: 1.6; color: hsl(var(--foreground)); }
+.sh-v11-app .af-incident > .af-content { padding: 12px 20px 0; font-size: 12px; }
+.sh-v11-app .af-actions { padding: 16px 20px 12px; }
+.sh-v11-app .af-button { min-height: 44px; flex: 0 1 auto; border-radius: 11px; padding-inline: 16px; font-size: 13px; transition: background-color 140ms ease, border-color 140ms ease; }
+.sh-v11-app .af-button:hover { background: hsl(var(--primary) / .85); }
+.sh-v11-app .af-health-count { padding: 0 20px 16px; }
+.sh-v11-app .af-dashboard-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; margin-top: 10px; }
+.sh-v11-app .af-card { margin-top: 16px; background: transparent; border: 0; border-top: 1px solid hsl(var(--border)); border-radius: 0; overflow: visible; }
+.sh-v11-app .af-section-head { min-height: 58px; padding: 7px 0; gap: 12px; }
+.sh-v11-app .af-section-heading { font-size: 14px; font-weight: 800; }
+.sh-v11-app .af-small-link { min-height: 44px; padding: 8px 2px; font-size: 12px; border-radius: 6px; flex-shrink: 0; }
+.sh-v11-app .af-row { padding: 14px 2px; min-height: 56px; border-color: hsl(var(--border) / .7); border-radius: 0; transition: background-color 140ms ease; }
+.sh-v11-app .af-row-title { font-size: 14px; line-height: 1.45; font-weight: 700; }
+.sh-v11-app .af-row-meta { font-size: 11px; margin-top: 5px; }
+.sh-v11-app .af-update-excerpt { font-size: 13px; line-height: 1.55; margin-top: 6px; }
+.sh-v11-app .af-pill { font-size: 10px; padding: 6px 9px; }
+.sh-v11-app .af-dot { box-shadow: 0 0 0 4px hsl(var(--primary) / .08); }
+.sh-v11-app .af-support { padding: 12px 0; }
+.sh-v11-app .af-support-copy { font-size: 13px; line-height: 1.5; }
+.sh-v11-app .af-content { padding: 10px 0 14px; line-height: 1.6; }
+.sh-v11-app .af-footer { margin-top: 20px; padding-top: 14px; border-top: 1px solid hsl(var(--border)); font-size: 10px; }
+.sh-v11-app .af-unread-notice { display: flex; align-items: center; gap: 10px; padding: 13px; margin: 0 0 10px; border: 1px solid hsl(var(--primary) / .3); border-radius: 12px; color: hsl(var(--primary)); background: hsl(var(--primary) / .08); min-height: 56px; font-size: 13px; font-weight: 700; }
+.sh-v11-app .af-unread-notice span { flex: 1; overflow-wrap: anywhere; }
+.sh-v11-app .af-unread-notice svg { flex-shrink: 0; }
+.sh-v11-app .af-unread-notice small { display: block; font-size: 11px; font-weight: 500; color: hsl(var(--muted-foreground)); margin-top: 4px; }
+.sh-v11-app .af-loading { min-height: 90px; }
+@media (min-width: 1050px) {
+  .sh-v11-app .af-dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media (max-width: 360px) {
+  .sh-v11-app .sh-app-header { padding-inline: 10px; gap: 8px; }
+  .sh-v11-app .sh-header-brand img { height: 28px; }
+  .sh-v11-app .af-page { padding-inline: 0; }
+  .sh-v11-app .af-incident-head { padding: 16px 14px 10px; }
+  .sh-v11-app .af-incident h2 { padding-inline: 14px; }
+  .sh-v11-app .af-subtitle { margin-inline: 14px; }
+  .sh-v11-app .af-update { margin-inline: 14px; }
+  .sh-v11-app .af-affected, .sh-v11-app .af-actions { padding-inline: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-v11-app :is(.af-row, .af-button) { transition: none; }
+}
