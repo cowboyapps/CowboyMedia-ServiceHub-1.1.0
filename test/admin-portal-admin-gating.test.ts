@@ -195,7 +195,7 @@ async function mountAdmin(
   path: string,
   user: typeof CUSTOMER_USER | typeof ADMIN_USER,
   search = "",
-  { seed = true }: { seed?: boolean } = {},
+  { seed = true, permissions = [] }: { seed?: boolean; permissions?: string[] } = {},
 ): Promise<MountResult> {
   currentUser = user;
   const container = window.document.createElement("div");
@@ -215,6 +215,7 @@ async function mountAdmin(
   if (seed) {
     queryClient.setQueryData(["/api/auth/me"], user);
   }
+  queryClient.setQueryData(["/api/admin/my-permissions"], { permissions });
 
   const { hook } = memoryLocation({ path });
   // memoryLocation only models the path; the admin portal calls wouter's
@@ -294,6 +295,22 @@ test("admin at /admin sees the management tiles including Knowledge Base and New
     assert.ok(has("tile-admin-knowledge-base"), "admin sees the Knowledge Base tile");
     assert.ok(has("tile-admin-news"), "admin sees the News tile");
     assert.ok(has("tile-admin-users"), "admin sees the Users tile");
+  } finally {
+    h.cleanup();
+  }
+});
+
+test("regular admin menu keeps granted sections without master-only tools", async () => {
+  const h = await mountAdmin("/admin", { ...ADMIN_USER, role: "admin" }, "tab=_menu", {
+    permissions: ["services.view", "alerts.view"],
+  });
+  try {
+    assert.ok(has("tile-admin-services"));
+    assert.ok(has("tile-admin-alerts"));
+    for (const id of ["tile-admin-news", "tile-admin-users", "tile-admin-admin-management", "tile-admin-deploy", "tile-admin-changelog"]) {
+      assert.equal(has(id), false, `${id} stays permission-gated`);
+    }
+    assert.ok(has("tile-admin-ticket-auto-close"), "existing admin-only controls stay available");
   } finally {
     h.cleanup();
   }

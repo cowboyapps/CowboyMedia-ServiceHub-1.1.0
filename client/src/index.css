@@ -5,6 +5,7 @@
 @import "./components/private-messages/messaging-v11.css";
 @import "./components/content/reading-v11.css";
 @import "./components/account/account-v11.css";
+@import "./components/admin/admin-v11.css";
 
 @tailwind base;
 @tailwind components;

@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { TicketAutoCloseSettingsPanel } from "@/components/ticket-auto-close-settings";
+import { PortalSurfaceContext } from "@/components/ui/portal-surface-context";
 import { TelegramImportPanel } from "@/components/admin/telegram-import-panel";
 import { useQuery, useMutation, useInfiniteQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -12251,7 +12252,7 @@ export default function AdminPortal() {
   // hooks than during the previous render".
   if (!isAdmin) {
     return (
-      <div className="text-center py-12" data-testid="text-admin-access-denied">
+      <div className="sh-page sh-v11-admin sh-v11-admin-denied text-center py-12" data-testid="text-admin-access-denied">
         <Shield className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
         <p className="text-lg font-semibold">Access Denied</p>
         <p className="text-sm text-muted-foreground mt-1">You must be an admin to access this page</p>
@@ -12364,20 +12365,21 @@ export default function AdminPortal() {
   };
 
   return (
-    <div className="sh-page sh-admin-page space-y-6">
-      <div>
+    <PortalSurfaceContext.Provider value="sh-v11-app sh-v11-admin-overlay">
+    <div className="sh-page sh-admin-page sh-v11-admin space-y-4">
+      <div className="sh-v11-admin-header">
         <h1 className="text-2xl font-bold" data-testid="text-admin-title">Admin Portal</h1>
         <p className="text-sm text-muted-foreground mt-1">Manage users, services, alerts, news, and messages</p>
       </div>
 
       {!activeSection ? (
-        <div className="grid gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-3" data-testid="admin-menu-grouped">
+        <div className="sh-v11-admin-menu grid gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-3" data-testid="admin-menu-grouped">
           {sectionGroups.map((g) => {
             const items = sections.filter((s) => s.group === g.key);
             if (items.length === 0) return null;
             return (
-              <section key={g.key} data-testid={`menu-group-${g.key}`} className="sh-panel rounded-xl border border-card-border bg-card overflow-hidden">
-                <div className="sh-section-head px-5 py-4 border-b border-border bg-muted/20">
+              <section key={g.key} data-testid={`menu-group-${g.key}`} className="sh-v11-admin-group sh-panel rounded-xl border border-card-border bg-card overflow-hidden">
+                <div className="sh-v11-admin-group-head sh-section-head px-5 py-4 border-b border-border bg-muted/20">
                   <h2 className="text-sm font-semibold tracking-tight">
                     {g.label}
                   </h2>
@@ -12396,7 +12398,7 @@ export default function AdminPortal() {
                             if (s.navigateTo) navigate(s.navigateTo);
                             else goToSection(s.key);
                           }}
-                          className="w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/50 active:bg-muted focus:outline-none tap-interactive"
+                          className="sh-v11-admin-nav-item w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/50 active:bg-muted focus:outline-none tap-interactive"
                           data-testid={`tile-admin-${s.key}`}
                         >
                           <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${s.bg} ${s.color} ring-1 ring-inset ring-current/10`}>
@@ -12419,8 +12421,8 @@ export default function AdminPortal() {
           })}
         </div>
       ) : (
-        <div className="space-y-4">
-          <div className="flex items-center gap-2">
+        <div className="sh-v11-admin-section space-y-4">
+          <div className="sh-v11-admin-section-nav flex items-center gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -12448,6 +12450,7 @@ export default function AdminPortal() {
         </div>
       )}
     </div>
+    </PortalSurfaceContext.Provider>
   );
 }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useReconnectingWebSocket } from "@/hooks/use-reconnecting-websocket";
 import { LiveConnectionBanner } from "@/components/live-connection-banner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -83,7 +83,7 @@ function formatUptime(seconds: number): string {
 
 function Stat({ label, value, sub }: { label: string; value: React.ReactNode; sub?: React.ReactNode }) {
   return (
-    <div>
+    <div className="sh-v11-admin-stat">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-2xl font-semibold tabular-nums" data-testid={`stat-${label.toLowerCase().replace(/\s+/g, "-")}`}>{value}</p>
       {sub && <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>}
@@ -204,7 +204,7 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
 
   if (isLoading) {
     return (
-      <div className="grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-4" data-testid="loading-dashboard">
+      <div className="sh-v11-admin-overview grid gap-4 grid-cols-1 md:grid-cols-2 xl:grid-cols-4" data-testid="loading-dashboard">
         {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-48 w-full" />)}
       </div>
     );
@@ -212,13 +212,20 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
 
   if (error || !data) {
     return (
-      <div className="text-center py-12 text-sm text-muted-foreground" data-testid="text-dashboard-error">
+      <div className="sh-v11-admin-overview text-center py-12 text-sm text-muted-foreground" data-testid="text-dashboard-error">
         Couldn't load the overview right now. Try again in a moment.
       </div>
     );
   }
 
   const go = (key: string) => onNavigateSection ? onNavigateSection(key) : null;
+  const activateCardOnKey = (event: KeyboardEvent<HTMLElement>, action: () => void) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      action();
+    }
+  };
 
   const fmtMinutes = (m: number | null) => {
     if (m === null) return "—";
@@ -231,13 +238,16 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
   const onlineDisplay = data.usersOnline === null || data.usersOnline === undefined ? "—" : data.usersOnline;
 
   return (
-    <div className="sh-page space-y-4" data-testid="page-admin-dashboard">
+    <div className="sh-page sh-v11-admin-overview space-y-4" data-testid="page-admin-dashboard">
       <LiveConnectionBanner status={wsStatus} />
       <div className="grid gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-4">
         {/* Tickets */}
         <section
-          className="rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2 md:col-span-2 xl:col-span-4"
+          className="sh-v11-overview-card rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2 md:col-span-2 xl:col-span-4"
+          role="button"
+          tabIndex={0}
           onClick={() => navigate("/tickets")}
+          onKeyDown={(event) => activateCardOnKey(event, () => navigate("/tickets"))}
           data-testid="card-dashboard-tickets"
         >
           <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -273,8 +283,11 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
 
         {/* Services & alerts */}
         <section
-          className="rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2"
+          className="sh-v11-overview-card rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2"
+          role="button"
+          tabIndex={0}
           onClick={() => go("services")}
+          onKeyDown={(event) => activateCardOnKey(event, () => go("services"))}
           data-testid="card-dashboard-services"
         >
           <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -309,8 +322,11 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
 
         {/* Notifications */}
         <section
-          className="rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2"
+          className="sh-v11-overview-card rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2"
+          role="button"
+          tabIndex={0}
           onClick={() => go("logs")}
+          onKeyDown={(event) => activateCardOnKey(event, () => go("logs"))}
           data-testid="card-dashboard-notifications"
         >
           <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -344,8 +360,11 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
 
         {/* Knowledge base */}
         <section
-          className="rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2"
+          className="sh-v11-overview-card rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2"
+          role="button"
+          tabIndex={0}
           onClick={() => go("knowledge-base")}
+          onKeyDown={(event) => activateCardOnKey(event, () => go("knowledge-base"))}
           data-testid="card-dashboard-kb"
         >
           <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -392,8 +411,11 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
 
         {/* Community */}
         <section
-          className="rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2"
+          className="sh-v11-overview-card rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2"
+          role="button"
+          tabIndex={0}
           onClick={() => go("chat-admin")}
+          onKeyDown={(event) => activateCardOnKey(event, () => go("chat-admin"))}
           data-testid="card-dashboard-community"
         >
           <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -415,8 +437,11 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
 
         {/* Users */}
         <section
-          className="rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2"
+          className="sh-v11-overview-card rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2"
+          role="button"
+          tabIndex={0}
           onClick={() => go("users")}
+          onKeyDown={(event) => activateCardOnKey(event, () => go("users"))}
           data-testid="card-dashboard-users"
         >
           <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -439,8 +464,11 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
         {/* System Health */}
         {isMasterAdmin && (
           <section
-            className="rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2 md:col-span-2"
+            className="sh-v11-overview-card rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2 md:col-span-2"
+            role="button"
+            tabIndex={0}
             onClick={() => go("error-log")}
+            onKeyDown={(event) => activateCardOnKey(event, () => go("error-log"))}
             data-testid="card-dashboard-system-health"
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -577,8 +605,11 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
             the user opens the Changelog tab to proofread + publish. */}
         {isMasterAdmin && (
           <section
-            className="rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2 md:col-span-2"
+            className="sh-v11-overview-card rounded-xl border border-card-border bg-card overflow-hidden cursor-pointer hover-elevate active-elevate-2 md:col-span-2"
+            role="button"
+            tabIndex={0}
             onClick={() => go("changelog")}
+            onKeyDown={(event) => activateCardOnKey(event, () => go("changelog"))}
             data-testid="card-dashboard-changelog-draft"
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">

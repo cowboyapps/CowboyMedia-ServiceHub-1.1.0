@@ -6,6 +6,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
+import { PortalSurfaceContext } from "./portal-surface-context"
 
 const Sheet = SheetPrimitive.Root
 
@@ -64,7 +65,7 @@ const SheetContent = React.forwardRef<
     <SheetOverlay className={overlayClassName} style={overlayStyle} />
     <SheetPrimitive.Content
       ref={ref}
-      className={cn(sheetVariants({ side }), className)}
+      className={cn(sheetVariants({ side }), React.useContext(PortalSurfaceContext), className)}
       {...props}
     >
       {children}

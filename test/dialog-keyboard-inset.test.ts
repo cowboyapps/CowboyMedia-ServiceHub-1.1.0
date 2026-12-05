@@ -1,6 +1,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
+import { PortalSurfaceContext } from "../client/src/components/ui/portal-surface-context";
 
 // Regression coverage for the GENERIC keyboard-aware shared dialog
 // primitives (client/src/components/ui/dialog.tsx + alert-dialog.tsx).
@@ -217,6 +218,62 @@ function plainDialog(style?: React.CSSProperties): React.ReactElement {
     ),
   );
 }
+
+test("portal surface styles follow React scope without leaking to ordinary dialogs", async () => {
+  const scoped = await mount(
+    React.createElement(PortalSurfaceContext.Provider, { value: "sh-v11-app sh-v11-admin-overlay" }, plainDialog()),
+    "dialog",
+  );
+  try {
+    assert.ok(scoped.content.classList.contains("sh-v11-admin-overlay"));
+    assert.ok(scoped.content.classList.contains("sh-v11-app"));
+    assert.equal(scoped.content.parentElement, window.document.body, "theme reaches the real portal, not just its former DOM parent");
+  } finally {
+    scoped.cleanup();
+  }
+  const ordinary = await mount(plainDialog(), "dialog");
+  try {
+    assert.equal(ordinary.content.classList.contains("sh-v11-admin-overlay"), false);
+    assert.equal(ordinary.content.classList.contains("sh-v11-app"), false);
+  } finally {
+    ordinary.cleanup();
+  }
+});
+
+test("admin theme reaches confirmation, sheet, select, menu and popover portals", async () => {
+  const { Sheet, SheetContent, SheetTitle } = await import("../client/src/components/ui/sheet");
+  const { Select, SelectTrigger, SelectContent, SelectItem } = await import("../client/src/components/ui/select");
+  const { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = await import("../client/src/components/ui/dropdown-menu");
+  const { Popover, PopoverTrigger, PopoverContent } = await import("../client/src/components/ui/popover");
+  const button = () => React.createElement("button", null, "Open");
+  const cases: Array<[string, React.ReactElement]> = [
+    ["alertdialog", React.createElement(AlertDialog, { open: true },
+      React.createElement(AlertDialogContent, null,
+        React.createElement(AlertDialogTitle, null, "Confirm"),
+        React.createElement(AlertDialogDescription, null, "Test confirmation")))],
+    ["dialog", React.createElement(Sheet, { open: true },
+      React.createElement(SheetContent, null, React.createElement(SheetTitle, null, "Customer details")))],
+    ["listbox", React.createElement(Select, { open: true, value: "one" },
+      React.createElement(SelectTrigger, null, "Selection"),
+      React.createElement(SelectContent, null, React.createElement(SelectItem, { value: "one" }, "One")))],
+    ["menu", React.createElement(DropdownMenu, { open: true },
+      React.createElement(DropdownMenuTrigger, { asChild: true }, button()),
+      React.createElement(DropdownMenuContent, null, React.createElement(DropdownMenuItem, null, "Test item")))],
+    ["dialog", React.createElement(Popover, { open: true },
+      React.createElement(PopoverTrigger, { asChild: true }, button()),
+      React.createElement(PopoverContent, null, "Test content"))],
+  ];
+  for (const [role, node] of cases) {
+    const result = await mount(React.createElement(PortalSurfaceContext.Provider, {
+      value: "sh-v11-app sh-v11-admin-overlay",
+    }, node), role);
+    try {
+      assert.ok(result.content.classList.contains("sh-v11-admin-overlay"), `${role} inherits the opted-in theme`);
+    } finally {
+      result.cleanup();
+    }
+  }
+});
 
 test("bare DialogContent shifts up and caps height while the keyboard is open, and resets on close", async () => {
   visualViewportStub.height = 800;
