@@ -6,33 +6,39 @@ id = "Nsyb5EPURR0dhissWhFDj"
 uri = "file://servicehub-project.tar.gz"
 type = "unspecified"
 title = "ServiceHub Project Archive"
+logical_id = "494fa565-2ab9-48d1-a1f1-737bcad7e153"
 
 [[outputs]]
 id = "hw2TxUW0ZUvU8K9RAWSdu"
 uri = "file://CHANGELOG.md"
 type = "text"
 title = "CowboyMedia Changelog"
+logical_id = "4b40d96f-ec55-4d8f-b1d8-0dcbfae4aaff"
 
 [[outputs]]
 id = "g6pSU8XeUDbnuBjoI3i_2"
 uri = "file://.local/changelog-restore/v52_body.html.txt"
 type = "text"
 title = "v5.2 changelog body — paste into Edit draft"
+logical_id = "2201d1ca-5735-4bfd-98be-341d4e95d849"
 
 [[outputs]]
 id = "2lr9ca-QiWCioUDj52WQh"
 uri = "file://.local/changelog-restore/restore_v52_on_vps.sh.txt"
 type = "text"
 title = "VPS one-shot restore script (rename to .sh before running)"
+logical_id = "49c9e5ac-775d-4e5a-bff9-5c23a8e5dee3"
 
 [[outputs]]
 id = "PsuZCd9ifMhXZ_56hQGU5"
 uri = "file://attached_assets/screenshots/ab026dec-2b21-4386-8a82-ad60aa66a512-00-jcet29hqj23k_picard_replit_dev_mockup_preview_dashboard-v2_HeroStack.png"
 type = "image"
 title = "Dashboard mockup — issue state (yellow hero)"
+logical_id = "d6af8e92-0c2d-4952-8670-78f845c2e9c8"
 
 [[outputs]]
 id = "uajnqm89X1vI7jN6doZjq"
 uri = "file://attached_assets/screenshots/ab026dec-2b21-4386-8a82-ad60aa66a512-00-jcet29hqj23k_picard_replit_dev_mockup_preview_dashboard-v2_HeroStackAllClear.png"
 type = "image"
 title = "Dashboard mockup — all clear state (green hero)"
+logical_id = "a4c9f872-e3b8-4d2f-8058-5baf2977161b"
