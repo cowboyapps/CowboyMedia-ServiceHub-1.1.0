@@ -7,6 +7,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocation, useSearch, Link } from "wouter";
 import { useAuth } from "@/lib/auth";
+import { AdminSectionMenu } from "@/components/admin/admin-section-menu";
+import { MAX_ADMIN_SECTION_PINS, useAdminSectionPins } from "@/hooks/use-admin-section-pins";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12158,6 +12160,7 @@ function OnlineUsersTab() {
 
 export default function AdminPortal() {
   const { user, isAdmin, isMasterAdmin, hasPermission } = useAuth();
+  const { pinnedKeys, pinsError, savePins } = useAdminSectionPins(isAdmin ? user?.id : undefined);
   const [, navigate] = useLocation();
   // Subscribe to the live URL search string so the deep-link params
   // are recomputed on every URL change. This keeps /admin?tab=...&user=...
@@ -12310,6 +12313,17 @@ export default function AdminPortal() {
     const perm = TILE_PERM_MAP[s.key];
     return perm ? hasPermission(perm) : true;
   });
+  // Resolve pins against the live permission-filtered menu on every render.
+  // Saved preferences are never an authorization source.
+  const visiblePinnedKeys = pinnedKeys.filter(key => sections.some(s => s.key === key));
+  const togglePin = (key: string) => {
+    if (!sections.some(s => s.key === key)) return;
+    if (visiblePinnedKeys.includes(key)) {
+      savePins(visiblePinnedKeys.filter(pin => pin !== key));
+    } else if (visiblePinnedKeys.length < MAX_ADMIN_SECTION_PINS) {
+      savePins([...visiblePinnedKeys, key]);
+    }
+  };
 
   const sectionGroups: { key: string; label: string }[] = [
     { key: "operations", label: "Dashboard" },
@@ -12373,53 +12387,26 @@ export default function AdminPortal() {
       </div>
 
       {!activeSection ? (
-        <div className="sh-v11-admin-menu grid gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-3" data-testid="admin-menu-grouped">
-          {sectionGroups.map((g) => {
-            const items = sections.filter((s) => s.group === g.key);
-            if (items.length === 0) return null;
-            return (
-              <section key={g.key} data-testid={`menu-group-${g.key}`} className="sh-v11-admin-group sh-panel rounded-xl border border-card-border bg-card overflow-hidden">
-                <div className="sh-v11-admin-group-head sh-section-head px-5 py-4 border-b border-border bg-muted/20">
-                  <h2 className="text-sm font-semibold tracking-tight">
-                    {g.label}
-                  </h2>
-                </div>
-                <ul className="divide-y divide-border">
-                  {items.map((s) => {
-                    const Icon = s.icon;
-                    const badgeCategory = tileBadgeMap[s.key];
-                    let badgeCount = badgeCategory && contentCounts ? (contentCounts[badgeCategory] ?? 0) : 0;
-                    if (s.key === "admin-chat" && chatUnreadData) badgeCount = chatUnreadData.count;
-                    return (
-                      <li key={s.key}>
-                        <button
-                          onClick={() => {
-                            captureMenuScroll();
-                            if (s.navigateTo) navigate(s.navigateTo);
-                            else goToSection(s.key);
-                          }}
-                          className="sh-v11-admin-nav-item w-full flex items-center gap-3 px-5 py-3.5 text-left transition-colors hover:bg-muted/50 active:bg-muted focus:outline-none tap-interactive"
-                          data-testid={`tile-admin-${s.key}`}
-                        >
-                          <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${s.bg} ${s.color} ring-1 ring-inset ring-current/10`}>
-                            <Icon className="w-[18px] h-[18px]" />
-                          </span>
-                          <span className="flex-1 min-w-0 text-sm font-medium truncate">{s.label}</span>
-                          {badgeCount > 0 && (
-                            <Badge variant="destructive" className="shrink-0 text-[10px] h-5 min-w-5 flex items-center justify-center px-1" data-testid={`badge-tile-${s.key}`}>
-                              {badgeCount}
-                            </Badge>
-                          )}
-                          <ChevronRight aria-hidden="true" className="w-4 h-4 shrink-0 text-muted-foreground/50" />
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </section>
-            );
-          })}
-        </div>
+        <>
+          {pinsError && <p role="alert" className="text-sm text-destructive">{pinsError}</p>}
+          <AdminSectionMenu
+            sections={sections}
+            groups={sectionGroups}
+            pinnedKeys={visiblePinnedKeys}
+            maxPins={MAX_ADMIN_SECTION_PINS}
+            onTogglePin={togglePin}
+            onOpen={(section) => {
+              captureMenuScroll();
+              if (section.navigateTo) navigate(section.navigateTo);
+              else goToSection(section.key);
+            }}
+            badgeCounts={Object.fromEntries(sections.map(section => [
+              section.key,
+              section.key === "admin-chat" ? (chatUnreadData?.count ?? 0)
+                : (contentCounts?.[tileBadgeMap[section.key]] ?? 0),
+            ]))}
+          />
+        </>
       ) : (
         <div className="sh-v11-admin-section space-y-4">
           <div className="sh-v11-admin-section-nav flex items-center gap-2">

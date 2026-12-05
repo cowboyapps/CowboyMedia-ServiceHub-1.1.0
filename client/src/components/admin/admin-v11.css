@@ -125,6 +125,85 @@
   background: hsl(var(--primary) / .065);
 }
 
+.sh-v11-admin-section-menu { display: grid; gap: 14px; }
+.sh-v11-admin-menu-row {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.sh-v11-admin-menu-row:last-child { border-bottom: 0; }
+.sh-v11-admin-menu-open { min-width: 0; flex: 1; }
+.sh-v11-admin-pin-button {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 58px;
+  margin: 5px 8px 5px 0;
+  padding: 0 9px;
+  border: 1px solid hsl(var(--border));
+  border-radius: 7px;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--card));
+  font-size: 11px;
+  font-weight: 650;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.sh-v11-admin-pin-button svg { width: 14px; height: 14px; }
+.sh-v11-admin-pin-button:hover:not(:disabled) {
+  color: hsl(var(--foreground));
+  background: hsl(var(--muted) / .7);
+  border-color: hsl(var(--primary) / .35);
+}
+.sh-v11-admin-pin-button:disabled { cursor: not-allowed; opacity: .45; }
+.sh-v11-admin-menu-row :focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+.sh-v11-admin-shortcuts {
+  overflow: hidden;
+  border: 1px solid hsl(var(--primary) / .2);
+  border-radius: 12px;
+  background: hsl(var(--primary) / .035);
+}
+.sh-v11-admin-shortcuts-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 1px solid hsl(var(--border));
+}
+.sh-v11-admin-shortcuts-heading h2 {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 850;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+.sh-v11-admin-shortcuts-heading p,
+.sh-v11-admin-pin-help {
+  margin: 3px 0 0;
+  color: hsl(var(--muted-foreground));
+  font-size: 11px;
+}
+.sh-v11-admin-pin-count {
+  padding: 3px 7px;
+  border-radius: 999px;
+  color: hsl(var(--muted-foreground));
+  background: hsl(var(--muted));
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.sh-v11-admin-shortcuts-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.sh-v11-admin-shortcuts-list .sh-v11-admin-menu-row { border-right: 1px solid hsl(var(--border)); }
+.sh-v11-admin-shortcuts-list .sh-v11-admin-nav-item { min-height: 48px; }
+.sh-v11-admin-pin-help { margin: -5px 2px 0; }
+
 .sh-v11-admin-section { min-width: 0; }
 .sh-v11-admin-section-nav { min-height: 42px; flex-wrap: wrap; }
 .sh-v11-admin-section-nav > button { min-height: 40px; }

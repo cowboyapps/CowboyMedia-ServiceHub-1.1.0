@@ -146,6 +146,9 @@ g.fetch = async (input: unknown): Promise<Response> => {
   if (pathname === "/api/admin/my-permissions") return jsonResponse({ permissions: [] });
   if (pathname === "/api/content-notifications/counts") return jsonResponse({});
   if (pathname === "/api/admin/chat/unread-count") return jsonResponse({ count: 0 });
+  if (pathname === "/api/admin/ticket-auto-close") return jsonResponse({
+    enabled: false, days: 7, message: "Closed after inactivity.", reminderEnabled: false, reminderHoursBefore: 12,
+  });
 
   // Unknown endpoints: succeed quietly so background fetches don't error.
   return jsonResponse({});
@@ -176,6 +179,7 @@ const { AuthProvider } = await import("../client/src/lib/auth");
 const { Router, Route } = await import("wouter");
 const { memoryLocation } = await import("wouter/memory-location");
 const AdminPortal = (await import("../client/src/pages/admin-portal")).default;
+const { adminSectionPinsKey, MAX_ADMIN_SECTION_PINS } = await import("../client/src/hooks/use-admin-section-pins");
 
 async function flush(): Promise<void> {
   for (let i = 0; i < 10; i++) {
@@ -188,6 +192,8 @@ async function flush(): Promise<void> {
 interface MountResult {
   container: HTMLElement;
   root: Root;
+  queryClient: InstanceType<typeof QueryClient>;
+  history: string[];
   cleanup: () => void;
 }
 
@@ -217,12 +223,14 @@ async function mountAdmin(
   }
   queryClient.setQueryData(["/api/admin/my-permissions"], { permissions });
 
-  const { hook } = memoryLocation({ path });
-  // memoryLocation only models the path; the admin portal calls wouter's
-  // useSearch for its deep-link params. Without an explicit searchHook wouter
-  // falls back to the (undefined) browser `location` global, so feed the query
-  // string in directly.
-  const searchHook = () => search;
+  const { hook, history } = memoryLocation({ path: search ? `${path}?${search}` : path, record: true });
+  // Model both hooks from the same live location so query-only navigation
+  // exercises the actual section/menu round trip.
+  const searchHook = () => hook()[0].split("?")[1] ?? "";
+  const locationHook = (): ReturnType<typeof hook> => {
+    const [location, navigate] = hook();
+    return [location.split("?")[0], navigate];
+  };
 
   const Wrapper: React.FC = () =>
     React.createElement(
@@ -234,7 +242,7 @@ async function mountAdmin(
         React.createElement(
           Router,
           {
-            hook,
+            hook: locationHook,
             searchHook,
             children: React.createElement(Route, { path: "/admin", component: AdminPortal }),
           },
@@ -251,6 +259,8 @@ async function mountAdmin(
   return {
     container,
     root,
+    queryClient,
+    history: history!,
     cleanup: () => {
       act(() => root.unmount());
       container.remove();
@@ -262,6 +272,179 @@ async function mountAdmin(
 function has(id: string): boolean {
   return window.document.body.querySelector(`[data-testid="${id}"]`) !== null;
 }
+
+async function click(id: string) {
+  const button = window.document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`);
+  assert.ok(button, `${id} exists`);
+  await act(async () => button.click());
+  await flush();
+}
+
+test("pins persist across visits, leave all sections present, and unpin from either list", async () => {
+  window.localStorage.clear();
+  let h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    await click("pin-admin-news");
+    assert.ok(has("shortcut-admin-news"));
+    assert.ok(has("tile-admin-news"));
+    assert.equal(h.history.length, 1, "pinning never navigates");
+    assert.deepEqual(JSON.parse(window.localStorage.getItem(adminSectionPinsKey(ADMIN_USER.id))!), ["news"]);
+    assert.equal(h.container.querySelector('[data-testid="pin-admin-news"]')?.getAttribute("aria-pressed"), "true");
+    assert.equal(h.container.querySelectorAll("button button").length, 0, "pin controls are not nested");
+    h.cleanup();
+    h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+    assert.ok(has("shortcut-admin-news"), "pin survives remount");
+    await click("unpin-shortcut-news");
+    assert.equal(has("shortcut-admin-news"), false);
+    await click("pin-admin-news");
+    await click("pin-admin-news");
+    assert.equal(has("shortcut-admin-news"), false, "full menu also unpins");
+  } finally {
+    h.cleanup();
+    window.localStorage.clear();
+  }
+});
+
+test("pins stay separate on live account switches and hide when permissions or roles change", async () => {
+  window.localStorage.clear();
+  const firstKey = adminSectionPinsKey(ADMIN_USER.id);
+  const second = { ...ADMIN_USER, id: "another-admin", role: "admin" };
+  window.localStorage.setItem(firstKey, JSON.stringify(["services", "news", "deploy", "online-users"]));
+  window.localStorage.setItem(adminSectionPinsKey(second.id), JSON.stringify(["alerts"]));
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    assert.ok(has("shortcut-admin-deploy"));
+    await act(async () => {
+      h.queryClient.setQueryData(["/api/admin/my-permissions"], { permissions: ["services.view"] });
+      h.queryClient.setQueryData(["/api/auth/me"], { ...ADMIN_USER, role: "admin" });
+    });
+    await flush();
+    assert.ok(has("shortcut-admin-services"));
+    assert.ok(has("shortcut-admin-online-users"), "admin-only section retains existing role rules");
+    for (const key of ["news", "deploy"]) {
+      assert.equal(has(`shortcut-admin-${key}`), false);
+      assert.equal(has(`pin-admin-${key}`), false);
+    }
+    await act(async () => {
+      h.queryClient.setQueryData(["/api/admin/my-permissions"], { permissions: ["alerts.view"] });
+    });
+    await flush();
+    assert.equal(has("shortcut-admin-services"), false, "permission revocation applies without remount");
+    await act(async () => { h.queryClient.setQueryData(["/api/auth/me"], second); });
+    await flush();
+    assert.ok(has("shortcut-admin-alerts"));
+    assert.equal(has("shortcut-admin-online-users"), false, "previous account pins never carry over");
+    await click("pin-admin-alerts");
+    assert.equal(window.localStorage.getItem(firstKey), JSON.stringify(["services", "news", "deploy", "online-users"]));
+    await act(async () => { h.queryClient.setQueryData(["/api/auth/me"], CUSTOMER_USER); });
+    await flush();
+    assert.ok(has("text-admin-access-denied"));
+    assert.equal(has("shortcut-admin-alerts"), false);
+  } finally {
+    h.cleanup();
+    window.localStorage.clear();
+  }
+});
+
+test("six-pin cap still allows unpinning and ignores obsolete or duplicate saved sections", async () => {
+  window.localStorage.clear();
+  window.localStorage.setItem(adminSectionPinsKey(ADMIN_USER.id), JSON.stringify(["news", "news", "retired-section", 123]));
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    assert.equal(h.container.querySelectorAll('[data-testid="shortcut-admin-news"]').length, 1);
+    assert.equal(has("shortcut-admin-retired-section"), false);
+    for (const key of ["users", "services", "alerts", "messages", "support-tickets"]) {
+      await click(`pin-admin-${key}`);
+    }
+    assert.equal(h.container.querySelectorAll('[data-testid^="shortcut-admin-"]').length, MAX_ADMIN_SECTION_PINS);
+    const extra = h.container.querySelector<HTMLButtonElement>('[data-testid="pin-admin-overview"]')!;
+    assert.equal(extra.disabled, true);
+    await click("unpin-shortcut-news");
+    assert.equal(extra.disabled, false);
+    await click("pin-admin-overview");
+    assert.ok(has("shortcut-admin-overview"));
+  } finally {
+    h.cleanup();
+    window.localStorage.clear();
+  }
+});
+
+test("shortcut badges mirror the menu and external sections keep their existing destinations", async () => {
+  window.localStorage.clear();
+  window.localStorage.setItem(adminSectionPinsKey(ADMIN_USER.id), JSON.stringify(["users", "admin-chat", "messages", "support-tickets"]));
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    await act(async () => {
+      h.queryClient.setQueryData(["/api/content-notifications/counts"], { "admin-users": 7 });
+      h.queryClient.setQueryData(["/api/admin/chat/unread-count"], { count: 3 });
+    });
+    await flush();
+    for (const [key, count] of [["users", "7"], ["admin-chat", "3"]]) {
+      assert.equal(h.container.querySelector(`[data-testid="badge-shortcut-${key}"]`)?.textContent, count);
+      assert.equal(h.container.querySelector(`[data-testid="badge-tile-${key}"]`)?.textContent, count);
+    }
+    await click("shortcut-admin-messages");
+    assert.equal(h.history.at(-1), "/messages");
+  } finally {
+    h.cleanup();
+  }
+  const tickets = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    await click("shortcut-admin-support-tickets");
+    assert.equal(tickets.history.at(-1), "/tickets");
+  } finally {
+    tickets.cleanup();
+    window.localStorage.clear();
+  }
+});
+
+test("unreadable or unwritable preferences give feedback without breaking the menu", async () => {
+  window.localStorage.clear();
+  window.localStorage.setItem(adminSectionPinsKey(ADMIN_USER.id), "{bad-json");
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  const original = window.Storage.prototype.setItem;
+  try {
+    assert.ok(has("admin-menu-grouped"));
+    assert.match(h.container.querySelector('[role="alert"]')?.textContent ?? "", /could not be loaded/);
+    window.Storage.prototype.setItem = () => { throw new Error("Storage blocked"); };
+    await click("pin-admin-news");
+    assert.equal(has("shortcut-admin-news"), false, "failed save is not presented as persisted");
+    assert.match(h.container.querySelector('[role="alert"]')?.textContent ?? "", /could not be saved/);
+    window.Storage.prototype.setItem = original;
+    await click("pin-admin-news");
+    assert.ok(has("shortcut-admin-news"), "a later successful save recovers");
+    assert.equal(h.container.querySelector('[role="alert"]'), null);
+  } finally {
+    window.Storage.prototype.setItem = original;
+    h.cleanup();
+    window.localStorage.clear();
+  }
+});
+
+test("pinned internal sections keep deep links and restore menu scroll on return", async () => {
+  window.localStorage.clear();
+  window.localStorage.setItem(adminSectionPinsKey(ADMIN_USER.id), JSON.stringify(["ticket-auto-close"]));
+  const scrollContainer = window.document.createElement("div");
+  scrollContainer.id = "app-scroll-container";
+  window.document.body.appendChild(scrollContainer);
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    scrollContainer.scrollTop = 480;
+    await click("shortcut-admin-ticket-auto-close");
+    assert.equal(h.history.at(-1), "/admin?tab=ticket-auto-close");
+    assert.ok(has("button-admin-back"));
+    scrollContainer.scrollTop = 0; // Simulate the shorter section clamping scroll.
+    await click("button-admin-back");
+    assert.equal(h.history.at(-1), "/admin?tab=_menu");
+    assert.equal(scrollContainer.scrollTop, 480);
+    assert.ok(has("shortcut-admin-ticket-auto-close"));
+    assert.ok(has("admin-menu-grouped"));
+  } finally {
+    h.cleanup();
+    scrollContainer.remove();
+    window.localStorage.clear();
+  }
+});
 
 // --- Customer is blocked at /admin ---------------------------------------
 
