@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark" style="color-scheme: dark;">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
-    <meta name="theme-color" content="#1a56db" />
+    <meta name="theme-color" content="#141414" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="CowboyMedia" />
@@ -13,16 +13,12 @@
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
     <script>
       (function () {
+        var root = document.documentElement;
+        root.classList.remove("light");
+        root.classList.add("dark");
+        root.style.colorScheme = "dark";
         try {
-          var stored = localStorage.getItem("theme");
-          var theme = stored === "light" || stored === "dark" || stored === "system" ? stored : "dark";
-          var resolved = theme;
-          if (theme === "system") {
-            resolved = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-          }
-          var root = document.documentElement;
-          root.classList.remove("light", "dark");
-          root.classList.add(resolved);
+          localStorage.setItem("theme", "dark");
         } catch (e) {}
       })();
     </script>

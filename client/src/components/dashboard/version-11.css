@@ -1,28 +1,27 @@
-/* Approved version 11 canvas translated to the authenticated app.
-   Keep theme overrides scoped: the public status and sign-in screens are unchanged. */
+/* Authenticated app uses the permanent charcoal / CowboyMedia orange palette. */
 .sh-v11-app {
-  --background: 210 30% 98%;
-  --foreground: 224 27% 15%;
-  --card: 0 0% 100%;
-  --card-foreground: 224 27% 15%;
-  --card-border: 215 22% 86%;
-  --border: 215 22% 86%;
-  --muted: 214 26% 94%;
-  --muted-foreground: 219 15% 40%;
-  --primary: 169 77% 25%;
-  --primary-foreground: 0 0% 100%;
-  --accent: 169 30% 92%;
-  --accent-foreground: 224 27% 15%;
-  --input: 215 22% 78%;
-  --ring: 169 77% 25%;
-  --sidebar-background: 215 28% 96%;
-  --sidebar-foreground: 224 27% 15%;
-  --sidebar-primary: 169 77% 25%;
-  --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 169 30% 90%;
-  --sidebar-accent-foreground: 224 27% 15%;
-  --sidebar-border: 215 22% 86%;
-  --sidebar-ring: 169 77% 25%;
+  --background: 24 7% 8%;
+  --foreground: 30 8% 94%;
+  --card: 24 7% 11%;
+  --card-foreground: 30 8% 94%;
+  --card-border: 24 6% 19%;
+  --border: 24 6% 22%;
+  --muted: 24 6% 16%;
+  --muted-foreground: 30 7% 68%;
+  --primary: 29 94% 56%;
+  --primary-foreground: 24 18% 8%;
+  --accent: 24 7% 17%;
+  --accent-foreground: 30 8% 94%;
+  --input: 24 6% 29%;
+  --ring: 29 94% 56%;
+  --sidebar-background: 24 8% 10%;
+  --sidebar-foreground: 30 8% 94%;
+  --sidebar-primary: 29 94% 56%;
+  --sidebar-primary-foreground: 24 18% 8%;
+  --sidebar-accent: 24 7% 17%;
+  --sidebar-accent-foreground: 30 8% 94%;
+  --sidebar-border: 24 6% 19%;
+  --sidebar-ring: 29 94% 56%;
   --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "DM Mono", ui-monospace, monospace;
   font-family: var(--font-sans);
@@ -30,28 +29,28 @@
   background: hsl(var(--background));
 }
 .dark .sh-v11-app {
-  --background: 224 27% 10%;
-  --foreground: 210 24% 93%;
-  --card: 224 23% 13%;
-  --card-foreground: 210 24% 93%;
-  --card-border: 220 19% 22%;
-  --border: 220 19% 22%;
-  --muted: 222 20% 17%;
-  --muted-foreground: 215 13% 67%;
-  --primary: 169 58% 55%;
-  --primary-foreground: 224 27% 10%;
-  --accent: 222 19% 20%;
-  --accent-foreground: 210 24% 93%;
-  --input: 220 19% 28%;
-  --ring: 169 58% 55%;
-  --sidebar-background: 224 27% 9%;
-  --sidebar-foreground: 210 24% 93%;
-  --sidebar-primary: 169 58% 55%;
-  --sidebar-primary-foreground: 224 27% 10%;
-  --sidebar-accent: 222 19% 20%;
-  --sidebar-accent-foreground: 210 24% 93%;
-  --sidebar-border: 220 19% 22%;
-  --sidebar-ring: 169 58% 55%;
+  --background: 24 7% 8%;
+  --foreground: 30 8% 94%;
+  --card: 24 7% 11%;
+  --card-foreground: 30 8% 94%;
+  --card-border: 24 6% 19%;
+  --border: 24 6% 22%;
+  --muted: 24 6% 16%;
+  --muted-foreground: 30 7% 68%;
+  --primary: 29 94% 56%;
+  --primary-foreground: 24 18% 8%;
+  --accent: 24 7% 17%;
+  --accent-foreground: 30 8% 94%;
+  --input: 24 6% 29%;
+  --ring: 29 94% 56%;
+  --sidebar-background: 24 8% 10%;
+  --sidebar-foreground: 30 8% 94%;
+  --sidebar-primary: 29 94% 56%;
+  --sidebar-primary-foreground: 24 18% 8%;
+  --sidebar-accent: 24 7% 17%;
+  --sidebar-accent-foreground: 30 8% 94%;
+  --sidebar-border: 24 6% 19%;
+  --sidebar-ring: 29 94% 56%;
   --sh-positive-text: 151 53% 65%;
   --sh-warning-text: 38 88% 68%;
   --sh-danger-text: 3 80% 72%;
@@ -74,7 +73,7 @@
 .sh-v11-app .sh-bottom-nav {
   background: hsl(var(--background) / .97);
   border-color: hsl(var(--border));
-  box-shadow: 0 -8px 28px hsl(224 40% 3% / .08);
+  box-shadow: 0 -8px 28px hsl(0 0% 0% / .22);
 }
 .sh-v11-app .sh-bottom-nav :is(a, button) { min-width: 0; }
 .sh-v11-app .sh-bottom-nav :is(a, button):focus-visible,
@@ -88,10 +87,10 @@
 .sh-v11-app .af-greeting p { margin-top: 7px; font-size: 13px; }
 .sh-v11-app .af-incident { position: relative; border-radius: 18px; background: linear-gradient(120deg, hsl(38 70% 45% / .15), hsl(var(--card)) 75%); }
 .sh-v11-app .af-incident::after { content: ""; position: absolute; right: -40px; top: -70px; width: 210px; height: 210px; border: 1px solid hsl(38 80% 70% / .1); border-radius: 50%; box-shadow: 0 0 0 24px hsl(38 80% 70% / .025), 0 0 0 52px hsl(38 80% 70% / .02); pointer-events: none; }
-.sh-v11-app .af-incident.af-calm { background: linear-gradient(120deg, hsl(var(--primary) / .12), hsl(var(--card)) 75%); border-color: hsl(var(--primary) / .32); }
+.sh-v11-app .af-incident.af-calm { background: linear-gradient(120deg, hsl(var(--sh-positive-text) / .08), hsl(var(--card)) 75%); border-color: hsl(var(--sh-positive-text) / .28); }
 .sh-v11-app .af-incident.af-critical { background: linear-gradient(120deg, hsl(3 75% 50% / .13), hsl(var(--card)) 75%); border-color: hsl(var(--sh-danger-text) / .4); }
 .sh-v11-app .af-critical .af-state-icon { color: hsl(var(--sh-danger-text)); background: hsl(var(--sh-danger-text) / .12); }
-.sh-v11-app .af-incident.af-watch { background: linear-gradient(120deg, hsl(var(--primary) / .12), hsl(var(--card)) 75%); }
+.sh-v11-app .af-incident.af-watch { background: linear-gradient(120deg, hsl(var(--sh-warning-text) / .12), hsl(var(--card)) 75%); }
 .sh-v11-app .af-incident.af-uncertain { background: hsl(var(--card)); }
 .sh-v11-app .af-incident-head { padding: 18px 20px 12px; }
 .sh-v11-app .af-incident h2 { position: relative; padding-inline: 20px; font-size: clamp(21px, 3vw, 27px); font-weight: 800; letter-spacing: -.035em; line-height: 1.25; }
@@ -148,8 +147,7 @@
   .sh-v11-app :is(.af-row, .af-button) { transition: none; }
 }
 
-/* Alert pages carry the approved v11 incident language: restrained navy,
-   quiet teal structure, and urgency left to the real severity/status badges. */
+/* Alert severity remains semantic; shared structure follows the orange brand. */
 .sh-v11-app .sh-v11-alert-page,
 .sh-v11-app .sh-v11-alerts-list-page {
   width: 100%;
@@ -319,7 +317,7 @@
   border-left: 4px solid hsl(var(--primary));
   border-radius: 0 14px 14px 0;
   background: linear-gradient(110deg, hsl(var(--primary) / .11), hsl(var(--card)) 82%);
-  box-shadow: 0 8px 25px hsl(224 35% 10% / .035);
+  box-shadow: 0 8px 25px hsl(0 0% 0% / .12);
 }
 .sh-v11-app .sh-v11-timeline-marker { width: 28px; flex: 0 0 28px; padding-top: 2px; }
 .sh-v11-app .sh-v11-timeline-marker svg { width: 20px; height: 20px; }

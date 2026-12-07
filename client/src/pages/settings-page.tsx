@@ -4,7 +4,6 @@ import { Link } from "wouter";
 import { APP_VERSION, versionAnchor } from "@shared/version";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth";
-import { useTheme } from "@/lib/theme-provider";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,7 +18,7 @@ import { serverActionErrorMessage } from "@/lib/server-error";
 import { useToast } from "@/hooks/use-toast";
 import { isPushSupported, subscribeToPush, unsubscribeFromPush, isSubscribedToPush } from "@/lib/push-notifications";
 import { Input } from "@/components/ui/input";
-import { User, Mail, Moon, Sun, Bell, BellOff, Download, Smartphone, CreditCard, SlidersHorizontal, HelpCircle, PlayCircle, Monitor, LogOut, ImagePlus, Trash2, CheckCircle } from "lucide-react";
+import { User, Mail, Bell, BellOff, Download, Smartphone, CreditCard, SlidersHorizontal, HelpCircle, PlayCircle, Monitor, LogOut, ImagePlus, Trash2, CheckCircle } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { replayOnboardingTour, ONBOARDING_OPEN_NOTIF_PREFS_EVENT } from "@/components/onboarding-tour";
 import type { Service } from "@shared/schema";
@@ -361,7 +360,6 @@ function ActiveSessionsCard() {
 
 export default function SettingsPage() {
   const { user } = useAuth();
-  const { theme, resolvedTheme, setTheme } = useTheme();
   const { toast } = useToast();
 
   const [pushSupported, setPushSupported] = useState(false);
@@ -719,46 +717,6 @@ export default function SettingsPage() {
       </section>
 
       <WhmcsLinkDialog open={whmcsLinkOpen} onOpenChange={setWhmcsLinkOpen} />
-
-      <section className="rounded-xl border border-card-border bg-card overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <h2 className="text-sm font-semibold flex items-center gap-3">
-            <SectionIcon icon={resolvedTheme === "dark" ? Moon : Sun} tone="bg-status-away/10 text-status-away" />
-            Appearance
-          </h2>
-        </div>
-        <div className="p-5 space-y-3">
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant={theme === "system" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setTheme("system")}
-              data-testid="button-theme-system"
-            >
-              System
-            </Button>
-            <Button
-              variant={theme === "light" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setTheme("light")}
-              data-testid="button-theme-light"
-            >
-              <Sun className="w-4 h-4 mr-1.5" /> Light
-            </Button>
-            <Button
-              variant={theme === "dark" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setTheme("dark")}
-              data-testid="button-theme-dark"
-            >
-              <Moon className="w-4 h-4 mr-1.5" /> Dark
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            {theme === "system" ? "Automatically matches your device settings" : `Using ${theme} theme`}
-          </p>
-        </div>
-      </section>
 
       <section className="rounded-xl border border-card-border bg-card overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">

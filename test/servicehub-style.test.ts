@@ -74,18 +74,39 @@ function contrast(a: RGB, b: RGB) {
   return (values[0] + .05) / (values[1] + .05);
 }
 
-test("status text is readable on dashboard pill backgrounds in light and dark themes", () => {
+test("status text stays readable with both default and explicit dark tokens", () => {
   const css = readFileSync("client/src/components/servicehub-style.css", "utf8");
-  const light = css.match(/:root\s*\{([^}]+)\}/)![1];
+  const base = css.match(/:root\s*\{([^}]+)\}/)![1];
   const dark = css.match(/\.dark\s*\{([^}]+)\}/)![1];
+  const globalCss = readFileSync("client/src/index.css", "utf8");
+  const defaultCard = globalCss.match(/:root\s*\{[^}]*--card:\s*([^;]+);/)![1];
+  const darkCard = globalCss.match(/\.dark\s*\{[^}]*--card:\s*([^;]+);/)![1];
   const fills: RGB[] = [[34 / 255, 197 / 255, 94 / 255], [245 / 255, 158 / 255, 11 / 255], [239 / 255, 68 / 255, 68 / 255]];
   for (const [name, declarations, card] of [
-    ["light", light, hsl("0 0% 98%")], ["dark", dark, hsl("0 0% 11%")],
+    ["default", base, hsl(defaultCard)], ["dark", dark, hsl(darkCard)],
   ] as const) {
     ["positive", "warning", "danger"].forEach((tone, i) => {
       const text = hsl(declarations.match(new RegExp(`--sh-${tone}-text:\\s*([^;]+);`))![1]);
       const pill = fills[i].map((c, channel) => c * .15 + card[channel] * .85) as RGB;
       assert.ok(contrast(text, pill) >= 4.5, `${name} ${tone} pill must meet normal text contrast`);
     });
+  }
+});
+
+test("orange accents remain readable on dark surfaces and primary buttons", () => {
+  for (const path of [
+    "client/src/index.css",
+    "client/src/components/dashboard/version-11.css",
+    "client/src/components/admin/admin-v11.css",
+    "client/src/components/account/account-v11.css",
+  ]) {
+    const css = readFileSync(path, "utf8");
+    const value = (name: string) => hsl(css.match(new RegExp(`--${name}:\\s*([^;]+);`))![1]);
+    assert.ok(contrast(value("primary"), value("primary-foreground")) >= 4.5,
+      `${path} primary buttons meet normal text contrast`);
+    assert.ok(contrast(value("primary"), value("card")) >= 4.5,
+      `${path} accent text meets normal text contrast`);
+    assert.ok(contrast(value("foreground"), value("background")) >= 4.5,
+      `${path} body text meets normal text contrast`);
   }
 });

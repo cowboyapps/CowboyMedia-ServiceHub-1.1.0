@@ -1,4 +1,4 @@
-/* Messaging v11: approved navy canvas, quiet teal structure, and ticket-like
+/* Messaging v11: charcoal canvas, restrained orange structure, and ticket-like
    message surfaces. Scoped to the three live messaging views only. */
 .sh-messaging-v11 {
   --msg-own: hsl(var(--primary) / .105);

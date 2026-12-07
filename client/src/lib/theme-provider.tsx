@@ -1,72 +1,31 @@
-import { createContext, useContext, useEffect, useState, useCallback } from "react";
-
-type Theme = "light" | "dark" | "system";
-type ResolvedTheme = "light" | "dark";
+import { createContext, useContext, useEffect } from "react";
 
 interface ThemeContextType {
-  theme: Theme;
-  resolvedTheme: ResolvedTheme;
-  setTheme: (theme: Theme) => void;
-  toggleTheme: () => void;
+  theme: "dark";
+  resolvedTheme: "dark";
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-function getSystemTheme(): ResolvedTheme {
-  if (typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-    return "dark";
-  }
-  return "light";
-}
-
-function resolveTheme(theme: Theme): ResolvedTheme {
-  if (theme === "system") return getSystemTheme();
-  return theme;
-}
+const darkTheme: ThemeContextType = { theme: "dark", resolvedTheme: "dark" };
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("theme");
-      if (stored === "light" || stored === "dark" || stored === "system") return stored;
-      return "dark";
-    }
-    return "dark";
-  });
-
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => resolveTheme(theme));
-
-  const applyTheme = useCallback((t: Theme) => {
-    const resolved = resolveTheme(t);
-    setResolvedTheme(resolved);
+  useEffect(() => {
     const root = document.documentElement;
-    root.classList.remove("light", "dark");
-    root.classList.add(resolved);
+    root.classList.remove("light");
+    root.classList.add("dark");
+    root.style.colorScheme = "dark";
+    // Retire stored light/system preferences without making storage access a
+    // requirement: private browsing and storage policies must remain usable.
+    try {
+      window.localStorage.setItem("theme", "dark");
+    } catch {
+      // The document and context are already dark even when storage is denied.
+    }
   }, []);
 
-  useEffect(() => {
-    applyTheme(theme);
-    localStorage.setItem("theme", theme);
-  }, [theme, applyTheme]);
-
-  useEffect(() => {
-    if (theme !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = () => applyTheme("system");
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, [theme, applyTheme]);
-
-  const setTheme = (t: Theme) => setThemeState(t);
-  const toggleTheme = () => {
-    setThemeState((prev) => {
-      const current = resolveTheme(prev);
-      return current === "light" ? "dark" : "light";
-    });
-  };
-
   return (
-    <ThemeContext.Provider value={{ theme, resolvedTheme, setTheme, toggleTheme }}>
+    <ThemeContext.Provider value={darkTheme}>
       {children}
     </ThemeContext.Provider>
   );

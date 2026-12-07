@@ -1,4 +1,4 @@
-/* Reading surfaces use the approved v11 navy/teal tokens already supplied by
+/* Reading surfaces use the permanent charcoal/orange tokens already supplied by
    the authenticated shell. Keep company publishing visually distinct from the
    incident timeline: quiet editorial rows, no incident severity treatment. */
 .sh-v11-app :is(.sh-v11-news-list, .sh-v11-news-detail, .sh-v11-service-updates) {

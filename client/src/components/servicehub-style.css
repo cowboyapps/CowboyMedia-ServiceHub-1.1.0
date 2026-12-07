@@ -1,8 +1,8 @@
 /* Shared alert-first surface rhythm, using the established ServiceHub tokens. */
 :root {
-  --sh-positive-text: 142 72% 28%;
-  --sh-warning-text: 32 95% 26%;
-  --sh-danger-text: 0 72% 40%;
+  --sh-positive-text: 142 58% 65%;
+  --sh-warning-text: 38 90% 68%;
+  --sh-danger-text: 0 82% 74%;
 }
 
 .dark {
@@ -140,7 +140,7 @@
   color: hsl(var(--sh-danger-text));
 }
 
-.af-page .af-watch .af-state-title { color: hsl(var(--primary)); }
+.af-page .af-watch .af-state-title { color: hsl(var(--sh-warning-text)); }
 .af-page .af-uncertain .af-state-title { color: hsl(var(--muted-foreground)); }
 
 @media (max-width: 767px) {
@@ -168,6 +168,15 @@
 
 .sh-bottom-nav {
   box-shadow: 0 -2px 14px hsl(var(--foreground) / .055);
+}
+
+/* The Knowledge Base nav tile used a decorative teal utility accent; align it
+   with the brand without touching the other category or status colors. */
+.sh-bottom-nav [class*="text-teal-"] {
+  color: hsl(var(--primary)) !important;
+}
+.sh-bottom-nav [class*="bg-teal-"] {
+  background-color: hsl(var(--primary) / .13) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
