@@ -55,3 +55,13 @@ December 7, 2026. Local development only; app version remains 11.0.0.
   screenshot-browser HMR warnings remain outside this styling pass.
 
 Nothing was pushed, published or deployed.
+
+## Signed-in follow-up
+
+The signed-in browser checks are recorded in
+[Version 11 signed-in verification](VERSION-11-SIGNED-IN-VERIFICATION.md).
+That report supersedes the guest-only verification limitation above, not the
+implementation history. The browser checks found keyboard/queue defects and
+small-screen notice overflow; this styling must not be described as having
+passed signed-in phone verification. The follow-up changed documentation only,
+not application behavior.
