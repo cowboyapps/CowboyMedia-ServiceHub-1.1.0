@@ -12160,7 +12160,8 @@ function OnlineUsersTab() {
 
 export default function AdminPortal() {
   const { user, isAdmin, isMasterAdmin, hasPermission } = useAuth();
-  const { pinnedKeys, pinsError, savePins } = useAdminSectionPins(isAdmin ? user?.id : undefined);
+  const { pinnedKeys, pinsError, savePins, syncEnabled, pinsBusy, syncAvailable, setSyncEnabled } =
+    useAdminSectionPins(isAdmin ? user?.id : undefined);
   // Keep the filter while opening a section so the restored menu has the
   // same layout as when its scroll position was captured.
   const [sectionFilter, setSectionFilter] = useState("");
@@ -12321,6 +12322,7 @@ export default function AdminPortal() {
   // Saved preferences are never an authorization source.
   const visiblePinnedKeys = pinnedKeys.filter(key => sections.some(s => s.key === key));
   const togglePin = (key: string) => {
+    if (pinsBusy) return;
     if (!sections.some(s => s.key === key)) return;
     if (visiblePinnedKeys.includes(key)) {
       savePins(visiblePinnedKeys.filter(pin => pin !== key));
@@ -12405,6 +12407,13 @@ export default function AdminPortal() {
 
       {!activeSection ? (
         <div className="space-y-4">
+          <div className="flex items-center gap-3">
+            <Switch id="admin-shortcut-sync" checked={syncEnabled}
+              disabled={pinsBusy || !syncAvailable} onCheckedChange={setSyncEnabled}
+              data-testid="switch-admin-shortcut-sync" />
+            <Label htmlFor="admin-shortcut-sync">Sync my shortcuts across devices</Label>
+            {pinsBusy && <span role="status" className="text-sm text-muted-foreground">Saving or loading shortcuts…</span>}
+          </div>
           <div className="sh-v11-admin-filter space-y-2">
             <Label htmlFor="admin-section-filter">Find an admin section</Label>
             <div className="flex items-center gap-2">
@@ -12455,6 +12464,8 @@ export default function AdminPortal() {
               groups={sectionGroups}
               pinnedKeys={visiblePinnedKeys}
               maxPins={MAX_ADMIN_SECTION_PINS}
+              pinsBusy={pinsBusy}
+              syncEnabled={syncEnabled}
               onTogglePin={togglePin}
               onOpen={(section) => {
                 captureMenuScroll();

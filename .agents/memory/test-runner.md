@@ -9,8 +9,8 @@ description: How the whole *.test.ts suite is run reliably (script/run-tests.ts)
 under `test/`, `shared/`, `server/` and spawns **one `tsx --test` child process
 per file**, walked with bounded concurrency (`TEST_CONCURRENCY`, default 1 =
 sequential). A per-file watchdog (`TEST_FILE_TIMEOUT_MS`, default 180s) SIGKILLs
-a stuck file. It aggregates pass/fail across all files, always prints a final
-summary, and exits non-zero if any file fails/crashes/times out.
+a stuck file. It aggregates pass/fail across files and exits non-zero on failure.
+Do not assume the watchdog can always finish a hung subprocess tree.
 
 **Why this design.** The old `test` script handed all ~53 files to a single
 `tsx --test` invocation. node:test's default file-concurrency = CPU count (8
@@ -21,8 +21,17 @@ never OOMs. Each file is its own process, so globals don't leak between files.
 
 **Why a custom runner instead of `--test-concurrency=1`.** Even a single
 multi-file `tsx --test` invocation with concurrency=1 was unreliable for the
-heavy jsdom files in this container; per-file child processes are bulletproof and
-let a hang be killed + reported without stalling the whole suite.
+heavy jsdom files in this container; per-file child processes isolate their memory.
+
+## Watchdog limitation with wrapper processes
+Treat the test runner's timeout as insufficient protection against a hung process tree.
+
+**Why:** A timeout killed the `tsx` wrapper but left its Node descendants running at
+full CPU with output pipes open, so the parent runner still waited past its deadline.
+
+**How to apply:** If a timed-out file never produces the final summary, inspect and
+stop its remaining descendants before retrying. For diagnosis, an outer process-group
+timeout around a direct single-file invocation bounded the run successfully.
 
 ## Environment gotchas when verifying long runs
 - **Background processes do NOT survive between agent bash-tool calls** here

@@ -19,6 +19,8 @@ export type AdminSectionMenuProps = {
   groups: AdminMenuGroup[];
   pinnedKeys: string[];
   maxPins: number;
+  pinsBusy?: boolean;
+  syncEnabled?: boolean;
   onTogglePin: (key: string) => void;
   onOpen: (section: AdminMenuSection) => void;
   badgeCounts: Record<string, number>;
@@ -29,6 +31,8 @@ export function AdminSectionMenu({
   groups,
   pinnedKeys,
   maxPins,
+  pinsBusy = false,
+  syncEnabled = false,
   onTogglePin,
   onOpen,
   badgeCounts,
@@ -74,7 +78,7 @@ export function AdminSectionMenu({
           aria-pressed={isPinned}
           aria-label={`${isPinned ? "Unpin" : "Pin"} ${section.label}${!isPinned && pinLimitReached ? ` (pin limit ${maxPins} reached)` : ""}`}
           title={!isPinned && pinLimitReached ? `You can pin up to ${maxPins} shortcuts` : undefined}
-          disabled={!isPinned && pinLimitReached}
+          disabled={pinsBusy || (!isPinned && pinLimitReached)}
           onClick={() => onTogglePin(section.key)}
           className="sh-v11-admin-pin-button"
           data-testid={pinTestId}
@@ -93,7 +97,7 @@ export function AdminSectionMenu({
           <div className="sh-v11-admin-shortcuts-heading">
             <div>
               <h2 id="admin-shortcuts-title">Shortcuts</h2>
-              <p>Saved in this browser · up to {maxPins}</p>
+              <p>{syncEnabled ? "Synced to your account" : "Saved in this browser"} · up to {maxPins}</p>
             </div>
             <span className="sh-v11-admin-pin-count">{pinnedSections.length}/{maxPins}</span>
           </div>

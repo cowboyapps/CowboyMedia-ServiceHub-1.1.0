@@ -20,6 +20,8 @@ import { searchCommunityMessages, getCommunityPin, setCommunityPin, clearCommuni
 import { stripChatFormatting } from "@shared/chat-markdown";
 import { resolveKbAttachmentForSender } from "./message-attachments";
 import { getParam } from "./http-params";
+import { createAdminSectionPinsHandlers } from "./admin-section-pins";
+import { adminSectionPinsStore } from "./admin-section-pins-storage";
 import {
   createRequirePermission,
   requireAuth,
@@ -4384,6 +4386,10 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
       res.status(500).json({ message: getErrorMessage(e) });
     }
   });
+
+  const sectionPinsHandlers = createAdminSectionPinsHandlers(adminSectionPinsStore);
+  app.get("/api/admin/section-pins", requireAdmin, sectionPinsHandlers.get);
+  app.put("/api/admin/section-pins", requireAdmin, sectionPinsHandlers.put);
 
   app.get("/api/admin/my-permissions", requireAdmin, async (req, res) => {
     try {

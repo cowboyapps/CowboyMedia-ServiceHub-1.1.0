@@ -126,6 +126,12 @@ let currentUser: typeof CUSTOMER_USER | typeof ADMIN_USER | null = null;
 // letting a test hold the auth query in its unresolved (loading) state across
 // the first render and resolve it afterwards.
 let authGate: Promise<void> | null = null;
+const accountPins = new Map<string, { enabled: boolean; pins: string[] }>();
+let pinsGate: Promise<void> | null = null;
+let pinWriteGate: Promise<void> | null = null;
+let failPinWrites = false;
+let failPinReads = false;
+let pinWrites = 0;
 
 function jsonResponse(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
@@ -135,7 +141,7 @@ function jsonResponse(data: unknown, status = 200): Response {
 }
 
 const realFetch = globalThis.fetch;
-g.fetch = async (input: unknown): Promise<Response> => {
+g.fetch = async (input: unknown, init?: RequestInit): Promise<Response> => {
   const url = typeof input === "string" ? input : String((input as { url?: string }).url ?? input);
   const pathname = url.split("?")[0];
 
@@ -144,6 +150,21 @@ g.fetch = async (input: unknown): Promise<Response> => {
     return currentUser ? jsonResponse(currentUser) : jsonResponse(null, 401);
   }
   if (pathname === "/api/admin/my-permissions") return jsonResponse({ permissions: [] });
+  if (pathname === "/api/admin/section-pins") {
+    const id = currentUser?.id ?? "";
+    if (init?.method === "PUT") {
+      pinWrites++;
+      if (pinWriteGate) await pinWriteGate;
+      if (failPinWrites) return jsonResponse({ message: "Save failed" }, 500);
+      const value = JSON.parse(String(init.body));
+      accountPins.set(id, value.enabled ? value : { enabled: false, pins: [] });
+    } else if (pinsGate) {
+      // Capture identity before waiting, like an authenticated server request.
+      await pinsGate;
+    }
+    if (init?.method !== "PUT" && failPinReads) return jsonResponse({ message: "Unavailable" }, 500);
+    return jsonResponse(accountPins.get(id) ?? { enabled: false, pins: [] });
+  }
   if (pathname === "/api/content-notifications/counts") return jsonResponse({});
   if (pathname === "/api/admin/chat/unread-count") return jsonResponse({ count: 0 });
   if (pathname === "/api/admin/ticket-auto-close") return jsonResponse({
@@ -318,6 +339,178 @@ test("pins persist across visits, leave all sections present, and unpin from eit
     assert.equal(has("shortcut-admin-news"), false, "full menu also unpins");
   } finally {
     h.cleanup();
+    window.localStorage.clear();
+  }
+});
+
+test("sync is opt-in, imports local pins, loads on a second device, and can be disabled", async () => {
+  accountPins.clear();
+  window.localStorage.clear();
+  pinWrites = 0;
+  let h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    await click("pin-admin-news");
+    assert.equal(pinWrites, 0, "local-only edits never upload");
+    await click("switch-admin-shortcut-sync");
+    assert.deepEqual(accountPins.get(ADMIN_USER.id), { enabled: true, pins: ["news"] });
+    h.cleanup();
+    window.localStorage.clear(); // A fresh browser/device has no local pins.
+    h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+    assert.ok(has("shortcut-admin-news"));
+    await click("pin-admin-services");
+    assert.deepEqual(accountPins.get(ADMIN_USER.id)?.pins, ["news", "services"]);
+    await click("switch-admin-shortcut-sync");
+    assert.deepEqual(accountPins.get(ADMIN_USER.id), { enabled: false, pins: [] });
+    assert.ok(has("shortcut-admin-news"), "disabling sync keeps local shortcuts");
+    const before = pinWrites;
+    await click("pin-admin-alerts");
+    assert.equal(pinWrites, before);
+    h.cleanup();
+    window.localStorage.clear();
+    h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+    assert.equal(has("shortcut-admin-news"), false, "opted-out account has no shared pins");
+  } finally {
+    h.cleanup();
+    accountPins.clear();
+    window.localStorage.clear();
+  }
+});
+
+test("synced shortcuts stay account isolated and immediately respect permission and role revocation", async () => {
+  const second = { ...ADMIN_USER, id: "synced-admin-2", role: "admin" };
+  accountPins.set(ADMIN_USER.id, { enabled: true, pins: ["services", "deploy"] });
+  accountPins.set(second.id, { enabled: true, pins: ["alerts"] });
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    assert.ok(has("shortcut-admin-deploy"));
+    await act(async () => {
+      h.queryClient.setQueryData(["/api/admin/my-permissions"], { permissions: ["services.view"] });
+      h.queryClient.setQueryData(["/api/auth/me"], { ...ADMIN_USER, role: "admin" });
+    });
+    await flush();
+    assert.ok(has("shortcut-admin-services"));
+    assert.equal(has("shortcut-admin-deploy"), false);
+    await act(async () => {
+      h.queryClient.setQueryData(["/api/admin/my-permissions"], { permissions: ["alerts.view"] });
+    });
+    await flush();
+    assert.equal(has("shortcut-admin-services"), false);
+    currentUser = second;
+    await act(async () => { h.queryClient.setQueryData(["/api/auth/me"], second); });
+    await flush();
+    assert.ok(has("shortcut-admin-alerts"));
+    assert.equal(has("shortcut-admin-deploy"), false);
+    await click("pin-admin-alerts");
+    assert.deepEqual(accountPins.get(second.id)?.pins, []);
+    assert.deepEqual(accountPins.get(ADMIN_USER.id)?.pins, ["services", "deploy"]);
+    await act(async () => { h.queryClient.setQueryData(["/api/auth/me"], CUSTOMER_USER); });
+    await flush();
+    assert.equal(has("switch-admin-shortcut-sync"), false);
+    assert.ok(has("text-admin-access-denied"));
+  } finally {
+    h.cleanup();
+    accountPins.clear();
+    window.localStorage.clear();
+  }
+});
+
+test("a delayed account load cannot leak pins after switching accounts", async () => {
+  accountPins.set(ADMIN_USER.id, { enabled: true, pins: ["news"] });
+  let release!: () => void;
+  pinsGate = new Promise<void>(resolve => { release = resolve; });
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    pinsGate = null;
+    const second = { ...ADMIN_USER, id: "fresh-admin" };
+    currentUser = second;
+    await act(async () => { h.queryClient.setQueryData(["/api/auth/me"], second); });
+    await flush();
+    await act(async () => { release(); });
+    await flush();
+    assert.equal(has("shortcut-admin-news"), false);
+    assert.equal(window.localStorage.getItem(adminSectionPinsKey(second.id)), null);
+  } finally {
+    release();
+    pinsGate = null;
+    h.cleanup();
+    accountPins.clear();
+    window.localStorage.clear();
+  }
+});
+
+test("failed synced saves are visible and focus refresh picks up another device's changes", async () => {
+  accountPins.set(ADMIN_USER.id, { enabled: true, pins: ["news"] });
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    failPinWrites = true;
+    await click("pin-admin-services");
+    assert.equal(has("shortcut-admin-services"), false);
+    assert.match(h.container.querySelector('[role="alert"]')?.textContent ?? "", /could not be saved/);
+    failPinWrites = false;
+    accountPins.set(ADMIN_USER.id, { enabled: true, pins: ["alerts"] });
+    await act(async () => { window.dispatchEvent(new window.Event("focus")); });
+    await flush();
+    assert.ok(has("shortcut-admin-alerts"));
+    assert.equal(has("shortcut-admin-news"), false);
+  } finally {
+    failPinWrites = false;
+    h.cleanup();
+    accountPins.clear();
+    window.localStorage.clear();
+  }
+});
+
+test("a pending save cannot change the next account's shortcuts or browser cache", async () => {
+  const second = { ...ADMIN_USER, id: "pending-save-admin" };
+  accountPins.set(ADMIN_USER.id, { enabled: true, pins: ["news"] });
+  accountPins.set(second.id, { enabled: true, pins: ["alerts"] });
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  let release!: () => void;
+  try {
+    pinWriteGate = new Promise<void>(resolve => { release = resolve; });
+    await click("pin-admin-services");
+    currentUser = second;
+    await act(async () => { h.queryClient.setQueryData(["/api/auth/me"], second); });
+    await flush();
+    await act(async () => { release(); });
+    await flush();
+    assert.ok(has("shortcut-admin-alerts"));
+    assert.equal(has("shortcut-admin-services"), false);
+    assert.deepEqual(accountPins.get(second.id)?.pins, ["alerts"]);
+    assert.deepEqual(accountPins.get(ADMIN_USER.id)?.pins, ["news", "services"]);
+    assert.deepEqual(JSON.parse(window.localStorage.getItem(adminSectionPinsKey(second.id))!), ["alerts"]);
+  } finally {
+    release?.();
+    pinWriteGate = null;
+    h.cleanup();
+    accountPins.clear();
+    window.localStorage.clear();
+  }
+});
+
+test("offline account reads keep browser pins available and recover without uploading them", async () => {
+  window.localStorage.setItem(adminSectionPinsKey(ADMIN_USER.id), JSON.stringify(["news"]));
+  failPinReads = true;
+  const before = pinWrites;
+  const h = await mountAdmin("/admin", ADMIN_USER, "tab=_menu");
+  try {
+    assert.ok(has("shortcut-admin-news"));
+    assert.match(h.container.querySelector('[role="alert"]')?.textContent ?? "", /sync is unavailable/);
+    assert.equal(h.container.querySelector<HTMLButtonElement>('[data-testid="switch-admin-shortcut-sync"]')?.disabled, true);
+    await click("pin-admin-services");
+    assert.ok(has("shortcut-admin-services"));
+    assert.equal(pinWrites, before);
+    failPinReads = false;
+    accountPins.set(ADMIN_USER.id, { enabled: true, pins: ["alerts"] });
+    await act(async () => { window.dispatchEvent(new window.Event("focus")); });
+    await flush();
+    assert.ok(has("shortcut-admin-alerts"));
+    assert.equal(has("shortcut-admin-news"), false);
+    assert.equal(pinWrites, before, "reading sync state never uploads browser choices");
+  } finally {
+    failPinReads = false;
+    h.cleanup();
+    accountPins.clear();
     window.localStorage.clear();
   }
 });

@@ -76,6 +76,12 @@ export const users = pgTable("users", {
   whmcsClientIdx: uniqueIndex("users_whmcs_client_id_idx").on(table.whmcsClientId),
 }));
 
+export const adminSectionPinPreferences = pgTable("admin_section_pin_preferences", {
+  userId: varchar("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  enabled: boolean("enabled").notNull().default(false),
+  pins: text("pins").array().notNull().default(sql`'{}'::text[]`),
+});
+
 export const totpBackupCodes = pgTable("totp_backup_codes", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull(),
