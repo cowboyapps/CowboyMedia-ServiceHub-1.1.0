@@ -36,7 +36,7 @@ export default function WhatsNewPage() {
 
   useEffect(() => {
     if (!entries.length) return;
-    // If the URL has a #version-x-y hash (e.g. from the welcome popup), honor it.
+    // If the URL has a #version-x-y hash (e.g. from a What's New link), honor it.
     // Otherwise land on the latest published entry so the settings link
     // "What's new in this version" surfaces the most recent release, not the
     // very first entry that happens to render at the top of the DOM.
@@ -49,7 +49,7 @@ export default function WhatsNewPage() {
   }, [entries]);
 
   return (
-    <div className="sh-page space-y-6">
+    <div className="sh-v11-app sh-page sh-whats-new-page space-y-6">
       <div>
         <h1 className="text-2xl font-bold" data-testid="text-whats-new-title">What&apos;s New</h1>
         <p className="text-sm text-muted-foreground mt-1">

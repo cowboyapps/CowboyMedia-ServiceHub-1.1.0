@@ -614,7 +614,7 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
           >
             <div className="flex items-center justify-between px-5 py-4 border-b border-border">
               <h2 className="text-sm font-semibold flex items-center gap-3">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
                   <FileText className="h-[18px] w-[18px]" />
                 </span>
                 Changelog draft
@@ -672,7 +672,7 @@ export default function AdminDashboard({ onNavigateSection }: { onNavigateSectio
                   }
                   sub={
                     currentDraft?.status === "awaiting_publish"
-                      ? <span className="text-amber-600 dark:text-amber-400 font-medium">publish to fire welcome popup</span>
+                      ? <span className="text-amber-600 dark:text-amber-400 font-medium">publish release notes</span>
                       : "publishes only when version changes"
                   }
                 />

@@ -525,7 +525,7 @@ function WelcomeDialog() {
 
   return (
     <Dialog open={showWelcome} onOpenChange={setShowWelcome}>
-      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-welcome">
+      <DialogContent className="sh-v11-app sh-signup-welcome w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-welcome">
         <DialogHeader>
           <div className="flex justify-center mb-2">
             <BrandLogo className="h-16" />

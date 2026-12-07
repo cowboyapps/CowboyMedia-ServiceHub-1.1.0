@@ -73,7 +73,7 @@ export function PwaInstallBanner() {
       aria-label="Install ServiceHub"
       data-testid="banner-pwa-install"
     >
-      <div className="rounded-xl border bg-card text-card-foreground shadow-lg p-4 flex items-start gap-3">
+      <div className="sh-v11-app sh-install-card rounded-xl border bg-card text-card-foreground shadow-lg p-4 flex items-start gap-3">
         <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
           <Download className="w-5 h-5 text-primary" />
         </div>

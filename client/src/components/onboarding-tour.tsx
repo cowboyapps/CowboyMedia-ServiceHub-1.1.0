@@ -327,7 +327,7 @@ export function OnboardingTour() {
   const Icon = step.icon;
 
   const overlay = (
-    <div className="fixed inset-0 z-[9990]" data-testid="onboarding-tour-root">
+    <div className="fixed inset-0 z-[9990] sh-onboarding-overlay" data-testid="onboarding-tour-root">
       {/* Click-blocking transparent layer (does not dim — spotlight does). */}
       <div
         className="absolute inset-0 bg-black/60"
@@ -368,7 +368,7 @@ export function OnboardingTour() {
         }
         data-testid="onboarding-tooltip"
       >
-        <div className="bg-background border rounded-xl shadow-2xl overflow-hidden">
+        <div className="sh-v11-app sh-onboarding-card bg-background border rounded-xl shadow-2xl overflow-hidden">
           <div className="flex items-start gap-3 p-4 pb-2">
             <div className="w-9 h-9 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
               <Icon className="w-5 h-5 text-primary" />

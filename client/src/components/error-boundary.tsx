@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from "react";
+import { AlertTriangle } from "lucide-react";
 import { recoverFromStaleDeploy } from "@/lib/stale-deploy";
 
 interface Props {
@@ -37,11 +38,13 @@ export class AppErrorBoundary extends Component<Props, State> {
 
     return (
       <div
-        className="fixed inset-0 z-[200] flex items-center justify-center bg-background p-6"
+        className="sh-v11-app sh-error-boundary fixed inset-0 z-[200] flex items-center justify-center bg-background p-6"
         data-testid="app-error-boundary"
       >
         <div className="max-w-sm w-full text-center space-y-4">
-          <div className="text-5xl" aria-hidden="true">⚠️</div>
+          <div className="sh-error-mark mx-auto flex h-12 w-12 items-center justify-center rounded-xl" aria-hidden="true">
+            <AlertTriangle className="h-6 w-6" />
+          </div>
           <h1 className="text-xl font-semibold">Something went wrong</h1>
           <p className="text-sm text-muted-foreground">
             The app couldn't finish loading. This usually means a stale cached version.

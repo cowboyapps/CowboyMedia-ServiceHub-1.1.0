@@ -14,3 +14,9 @@ The user selected the **Latest first** dashboard concept: compact incident conte
 **Why:** The user chose this direction after comparing the dashboard concepts.
 
 **How to apply:** Preserve this hierarchy in subsequent dashboard work, including all existing information and access to support, services, news and offers.
+
+Carry the version 11 theme through the whole app, explicitly including the welcome tour, existing version/update notices and smaller utility surfaces. Leave the bottom navigation unchanged; other menu icons and layouts may be refreshed.
+
+**Why:** The user explicitly requested that the entire app feel like version 11 while keeping the bottom navigation the same.
+
+**How to apply:** Check portaled overlays and less-visible states as well as main pages. Do not change the bottom bar indirectly through broad styling changes.

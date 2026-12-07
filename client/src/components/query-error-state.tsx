@@ -49,7 +49,7 @@ export function QueryErrorState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center text-center rounded-lg border border-dashed bg-card px-6 py-12",
+        "sh-query-error-state flex flex-col items-center justify-center text-center rounded-lg border border-dashed bg-card px-6 py-12",
         className,
       )}
       role="alert"

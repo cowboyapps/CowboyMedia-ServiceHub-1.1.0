@@ -3620,7 +3620,7 @@ function ReportsRequestsTab({ canManage = true }: { canManage?: boolean }) {
       <section className="rounded-xl border border-card-border bg-card overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border flex-wrap gap-4">
           <h2 className="text-sm font-semibold flex items-center gap-3" data-testid="text-reports-requests-title">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
               <FileText className="h-[18px] w-[18px]" />
             </span>
             Reports & Requests
@@ -3870,7 +3870,7 @@ export function ServiceUpdatesTab({ canManage = true }: { canManage?: boolean })
       <section className="rounded-xl border border-card-border bg-card overflow-hidden">
         <div className="flex justify-between items-center px-5 py-4 border-b border-border flex-wrap gap-4">
           <h2 className="text-sm font-semibold flex items-center gap-3" data-testid="text-admin-service-updates-title">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-teal-500/10 text-teal-600 dark:text-teal-400">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
               <RefreshCw className="h-[18px] w-[18px]" />
             </span>
             Service Updates ({updates?.length || 0})
@@ -4935,8 +4935,8 @@ const LOG_CATEGORY_CONFIG: Record<string, { label: string; color: string; icon: 
   alert: { label: "Alert", color: "bg-amber-500/10 text-amber-500", icon: AlertTriangle },
   user: { label: "User", color: "bg-blue-500/10 text-blue-500", icon: Users },
   news: { label: "News", color: "bg-purple-500/10 text-purple-500", icon: Newspaper },
-  service_update: { label: "Service Update", color: "bg-teal-500/10 text-teal-500", icon: RefreshCw },
-  report: { label: "Report", color: "bg-cyan-500/10 text-cyan-500", icon: FileText },
+  service_update: { label: "Service Update", color: "bg-primary/10 text-primary", icon: RefreshCw },
+  report: { label: "Report", color: "bg-primary/10 text-primary", icon: FileText },
   error_log: { label: "Error Log", color: "bg-red-500/10 text-red-500", icon: AlertTriangle },
 };
 
@@ -8379,7 +8379,7 @@ function DeployTab() {
       <section className="rounded-xl border border-card-border bg-card overflow-hidden">
         <div className="px-5 py-4 border-b border-border">
           <h2 className="text-sm font-semibold flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-cyan-500/10 text-cyan-500">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
               <Rocket className="h-[18px] w-[18px]" />
             </span>
             Deploy controls
@@ -8607,7 +8607,7 @@ function DeployHistoryCard() {
     <section className="rounded-xl border border-card-border bg-card overflow-hidden">
       <div className="px-5 py-4 border-b border-border flex items-center justify-between">
         <h2 className="text-sm font-semibold flex items-center gap-3">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-cyan-500/10 text-cyan-500">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
             <ScrollText className="h-[18px] w-[18px]" />
           </span>
           Recent deploys
@@ -8770,7 +8770,7 @@ function DeployNotifyHealthCard() {
     <section className="rounded-xl border border-card-border bg-card overflow-hidden">
       <div className="px-5 py-4 border-b border-border flex items-center justify-between">
         <h2 className="text-sm font-semibold flex items-center gap-3">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-cyan-500/10 text-cyan-500">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
             <Bell className="h-[18px] w-[18px]" />
           </span>
           Deploy Discord notifications
@@ -12266,8 +12266,8 @@ export default function AdminPortal() {
     { key: "promotions", label: "Promotions", icon: BadgePercent, color: "text-primary", bg: "bg-primary/10", group: "content" },
     { key: "messages", label: "Messages", icon: Mail, color: "text-rose-500", bg: "bg-rose-500/10", navigateTo: "/messages", group: "support" },
     { key: "quick-responses", label: "Quick Responses", icon: Zap, color: "text-orange-500", bg: "bg-orange-500/10", group: "support" },
-    { key: "service-updates", label: "Service Updates", icon: RefreshCw, color: "text-teal-500", bg: "bg-teal-500/10", group: "status" },
-    { key: "reports-requests", label: "Reports/Requests", icon: FileText, color: "text-cyan-500", bg: "bg-cyan-500/10", group: "support" },
+    { key: "service-updates", label: "Service Updates", icon: RefreshCw, color: "text-primary", bg: "bg-primary/10", group: "status" },
+    { key: "reports-requests", label: "Reports/Requests", icon: FileText, color: "text-primary", bg: "bg-primary/10", group: "support" },
     { key: "email-templates", label: "Email Templates", icon: MailOpen, color: "text-indigo-500", bg: "bg-indigo-500/10", group: "support" },
     { key: "notification-templates", label: "Notification Wording", icon: Bell, color: "text-amber-500", bg: "bg-amber-500/10", group: "support" },
     { key: "downloads", label: "Downloads", icon: Download, color: "text-emerald-500", bg: "bg-emerald-500/10", group: "content" },
@@ -12288,8 +12288,8 @@ export default function AdminPortal() {
     { key: "knowledge-base", label: "Knowledge Base", icon: BookOpen, color: "text-indigo-500", bg: "bg-indigo-500/10", group: "content" },
     { key: "online-users", label: "Online Now", icon: Activity, color: "text-emerald-500", bg: "bg-emerald-500/10", adminOnly: true, group: "community" },
     { key: "admin-management", label: "Admin Management", icon: Crown, color: "text-yellow-500", bg: "bg-yellow-500/10", masterOnly: true, group: "people" },
-    { key: "deploy", label: "Deploy", icon: Rocket, color: "text-cyan-500", bg: "bg-cyan-500/10", masterOnly: true, group: "system" },
-    { key: "changelog", label: "Changelog", icon: FileText, color: "text-cyan-500", bg: "bg-cyan-500/10", masterOnly: true, group: "content" },
+    { key: "deploy", label: "Deploy", icon: Rocket, color: "text-primary", bg: "bg-primary/10", masterOnly: true, group: "system" },
+    { key: "changelog", label: "Changelog", icon: FileText, color: "text-primary", bg: "bg-primary/10", masterOnly: true, group: "content" },
   ];
 
   const sections = allSections.filter(s => {
@@ -12499,9 +12499,8 @@ export default function AdminPortal() {
 // shared/changelog-rollover.ts for the model: a single always-open "rolling
 // draft" (status "collecting") collects every note; when the version number
 // changes and the app reboots, those notes are stamped with the new version
-// (status "awaiting_publish"). Publishing — the gate that fires the
-// "Welcome to version X" popup — is only available on an awaiting-publish
-// entry, so it can only happen as part of a version change, never mid-version.
+// (status "awaiting_publish"). Publishing makes the release notes available
+// on the customer-facing What's New page; it does not send a notification.
 type ChangelogStatus = "collecting" | "awaiting_publish" | "published" | "draft";
 type ChangelogRow = {
   version: string;
@@ -12585,7 +12584,7 @@ function ChangelogTab() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/changelog"] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/changelog/pending-publish"] });
       setConfirmPublish(null);
-      toast({ title: "Published", description: "Customers will see the popup the next time they open the app." });
+      toast({ title: "Published", description: "Release notes are now available on What's New." });
     },
     onError: (e: any) => toast({ title: "Publish failed", description: e?.message ?? "", variant: "destructive" }),
   });
@@ -12610,15 +12609,14 @@ function ChangelogTab() {
       <section className="rounded-xl border border-card-border bg-card overflow-hidden">
         <div className="px-5 py-4 border-b border-border">
           <h2 className="text-sm font-semibold flex items-center gap-3">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-cyan-500/10 text-cyan-600 dark:text-cyan-400">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary/10 text-primary">
               <FileText className="h-[18px] w-[18px]" />
             </span>
             Changelog
           </h2>
           <p className="text-xs text-muted-foreground mt-2 max-w-2xl">
             Notes collect in the <strong className="font-medium text-foreground">Next release</strong> draft as changes ship. When the version number changes, those
-            notes get stamped with the new version and wait for you to click <strong className="font-medium text-foreground">Publish</strong> — the gate that fires the
-            "Welcome to version X" popup for customers.
+            notes get stamped with the new version. Once you click <strong className="font-medium text-foreground">Publish</strong>, customers can read them on the What's New page.
           </p>
         </div>
         <div className="p-5 space-y-5">
@@ -12634,7 +12632,7 @@ function ChangelogTab() {
                       v{APP_VERSION} is staged and ready to publish
                     </div>
                     <div className="text-xs mt-1 text-amber-700/80 dark:text-amber-300/80">
-                      Proofread, then publish to fire the welcome popup for everyone.
+                      Publishing makes these release notes visible on What's New. No customer notification is sent.
                     </div>
                   </div>
                   <div className="flex gap-2 self-end sm:self-auto shrink-0">
@@ -12650,14 +12648,14 @@ function ChangelogTab() {
 
               {rollingDraft && (
                 <div
-                  className="rounded-lg border border-cyan-500/30 bg-cyan-500/5 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                  className="rounded-lg border border-primary/25 bg-primary/5 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
                   data-testid="banner-changelog-rolling-draft"
                 >
                   <div>
-                    <div className="font-medium text-sm text-cyan-700 dark:text-cyan-300">
+                    <div className="font-medium text-sm text-primary">
                       Collecting notes for the next release
                     </div>
-                    <div className="text-xs mt-1 text-cyan-700/80 dark:text-cyan-300/80">
+                    <div className="text-xs mt-1 text-muted-foreground">
                       {rollingBulletCount} bullet{rollingBulletCount === 1 ? "" : "s"} so far · Updated {formatDistanceToNow(new Date(rollingDraft.updatedAt), { addSuffix: true })}.
                     </div>
                   </div>
@@ -12820,7 +12818,7 @@ function ChangelogTab() {
             <DialogTitle>Publish v{confirmPublish?.version}?</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Publishing will start showing the welcome popup to every customer the next time they open the app. Continue?
+            Publishing makes these release notes visible on What's New. It does not send a customer notification. Continue?
           </p>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmPublish(null)}>Cancel</Button>
@@ -12891,7 +12889,7 @@ function ChangelogEditor({ row, onClose, onPreview }: { row: ChangelogRow; onClo
         </DialogHeader>
         <div className="p-5 space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="cl-title">Headline (shown in the popup)</Label>
+            <Label htmlFor="cl-title">Headline (shown on What's New)</Label>
             <Input
               id="cl-title"
               placeholder="e.g. Smarter notifications & faster ticket replies"
@@ -12899,7 +12897,7 @@ function ChangelogEditor({ row, onClose, onPreview }: { row: ChangelogRow; onClo
               onChange={(e) => setTitle(e.target.value)}
               data-testid="input-changelog-title"
             />
-            <p className="text-xs text-muted-foreground">Optional. Falls back to "Welcome to version {row.version}" if empty.</p>
+            <p className="text-xs text-muted-foreground">Optional. Falls back to "What's new in version {row.version}" if empty.</p>
           </div>
           <div className="space-y-2">
             <div className="flex items-center justify-between">
@@ -12942,7 +12940,7 @@ function ChangelogEditor({ row, onClose, onPreview }: { row: ChangelogRow; onClo
           </div>
           {row.status === "published" && (
             <div className="rounded-md border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-700 dark:text-amber-400">
-              This entry is already published. Editing it here updates the What's New page immediately, but does NOT re-fire the popup for customers who already dismissed it.
+              This entry is already published. Editing it here updates the What's New page immediately.
             </div>
           )}
         </div>
@@ -12962,7 +12960,7 @@ function ChangelogEditor({ row, onClose, onPreview }: { row: ChangelogRow; onClo
 }
 
 function ChangelogPreviewDialog({ row, onClose }: { row: ChangelogRow; onClose: () => void }) {
-  // Render exactly what the customer popup + /whats-new entry will look like.
+  // Render the release note heading and its customer-facing What's New entry.
   // Reads from the in-memory row so unsaved edits in the editor preview correctly.
   const sanitized = useMemo(
     () => DOMPurify.sanitize(row.bodyHtml, { ADD_ATTR: ["id"] }),
@@ -12970,7 +12968,7 @@ function ChangelogPreviewDialog({ row, onClose }: { row: ChangelogRow; onClose: 
   );
   const isRolling = row.version === ROLLING_DRAFT_VERSION || row.status === "collecting";
   // The rolling draft has no real version number yet — preview it generically.
-  const popupVersion = isRolling ? "the next release" : row.version;
+  const previewVersion = isRolling ? "Next release" : row.version;
 
   return (
     <Dialog open onOpenChange={(o) => { if (!o) onClose(); }}>
@@ -12981,15 +12979,12 @@ function ChangelogPreviewDialog({ row, onClose }: { row: ChangelogRow; onClose: 
 
         <div className="p-6 space-y-10">
           <section>
-            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground mb-4 text-center">Welcome popup preview</div>
+            <div className="text-xs uppercase tracking-wider font-semibold text-muted-foreground mb-4 text-center">Release note heading preview</div>
             <div className="rounded-xl border border-card-border bg-card shadow-sm p-6 sm:p-8 max-w-sm mx-auto text-center" data-testid="preview-changelog-popup">
-              <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4 ring-8 ring-primary/5">
-                <Sparkles className="w-8 h-8 text-primary" />
+              <div className="text-xs font-semibold uppercase tracking-wider text-primary">{previewVersion}</div>
+              <div className="mt-2 text-xl font-bold tracking-tight">
+                {row.title?.trim() || (isRolling ? "What's new in the next release" : `What's new in version ${row.version}`)}
               </div>
-              <div className="text-xl font-bold tracking-tight">Welcome to version {popupVersion}</div>
-              <p className="text-sm text-muted-foreground mt-3 leading-relaxed">
-                {row.title?.trim() || `What\u2019s new in ${popupVersion}`}
-              </p>
             </div>
           </section>
 

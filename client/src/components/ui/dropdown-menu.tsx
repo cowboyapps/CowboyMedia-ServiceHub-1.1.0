@@ -47,7 +47,7 @@ const DropdownMenuSubContent = React.forwardRef<
     ref={ref}
     className={cn(
       React.useContext(PortalSurfaceContext),
-      "z-50 min-w-[10rem] overflow-hidden rounded-2xl border border-black/5 dark:border-white/10 bg-popover/85 backdrop-blur-xl supports-[not(backdrop-filter:blur(0px))]:bg-popover p-1.5 text-popover-foreground shadow-xl shadow-black/10 dark:shadow-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-[--radix-dropdown-menu-content-transform-origin] duration-[var(--motion-med)] ease-[var(--motion-ease)] motion-reduce:!animate-none",
+      "sh-portal-surface sh-menu-surface z-50 min-w-[10rem] overflow-hidden rounded-2xl border border-black/5 dark:border-white/10 bg-popover/85 backdrop-blur-xl supports-[not(backdrop-filter:blur(0px))]:bg-popover p-1.5 text-popover-foreground shadow-xl shadow-black/10 dark:shadow-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-[--radix-dropdown-menu-content-transform-origin] duration-[var(--motion-med)] ease-[var(--motion-ease)] motion-reduce:!animate-none",
       className
     )}
     {...props}
@@ -66,7 +66,7 @@ const DropdownMenuContent = React.forwardRef<
       sideOffset={sideOffset}
       className={cn(
         React.useContext(PortalSurfaceContext),
-        "z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[10rem] overflow-y-auto overflow-x-hidden rounded-2xl border border-black/5 dark:border-white/10 bg-popover/85 backdrop-blur-xl supports-[not(backdrop-filter:blur(0px))]:bg-popover p-1.5 text-popover-foreground shadow-xl shadow-black/10 dark:shadow-black/40",
+        "sh-portal-surface sh-menu-surface z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[10rem] overflow-y-auto overflow-x-hidden rounded-2xl border border-black/5 dark:border-white/10 bg-popover/85 backdrop-blur-xl supports-[not(backdrop-filter:blur(0px))]:bg-popover p-1.5 text-popover-foreground shadow-xl shadow-black/10 dark:shadow-black/40",
         "data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-[--radix-dropdown-menu-content-transform-origin] duration-[var(--motion-med)] ease-[var(--motion-ease)] motion-reduce:!animate-none",
         className
       )}

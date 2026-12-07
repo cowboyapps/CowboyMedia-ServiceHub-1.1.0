@@ -79,7 +79,7 @@ export function WelcomeV7Dialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) dismiss(); }}>
-      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-welcome-v7">
+      <DialogContent className="sh-v11-app sh-welcome-v7 w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-welcome-v7">
         <DialogHeader>
           <div className="flex justify-center mb-2">
             <BrandLogo className="h-12" />

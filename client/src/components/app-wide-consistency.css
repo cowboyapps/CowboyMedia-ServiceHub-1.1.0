@@ -1,0 +1,275 @@
+/*
+ * Small, intentional finishing layer for the permanent ServiceHub dark theme.
+ * Keep this token-driven and component-scoped: severity colors, authored rich
+ * content, charts, subscriber avatars, and the bottom navigation are untouched.
+ */
+
+/* The side rail is the app's primary wayfinding surface on larger screens. */
+.sh-sidebar [data-sidebar="group-label"] {
+  padding-inline: 12px;
+  color: hsl(var(--muted-foreground) / .76);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.sh-sidebar [data-sidebar="menu-button"] {
+  min-height: 42px;
+  margin-block: 2px;
+  color: hsl(var(--muted-foreground));
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.sh-sidebar [data-sidebar="menu-button"] > svg:first-child {
+  color: hsl(var(--muted-foreground) / .82);
+  transition: color 140ms ease;
+}
+
+.sh-sidebar [data-sidebar="menu-button"]:hover {
+  color: hsl(var(--foreground));
+  background: hsl(var(--accent) / .68);
+}
+
+.sh-sidebar [data-sidebar="menu-button"][data-active="true"] {
+  color: hsl(var(--foreground));
+  background: hsl(var(--primary) / .09);
+  box-shadow: inset 2px 0 hsl(var(--primary));
+}
+
+.sh-sidebar [data-sidebar="menu-button"][data-active="true"] > svg:first-child {
+  color: hsl(var(--primary));
+}
+
+.sh-sidebar [data-sidebar="menu-button"]:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* The More sheet is a menu, separate from the unchanged bottom bar.
+   Neutral navigation icons leave unread badges and active labels prominent. */
+.sh-v11-app.sh-v11-more :is([data-testid^="sheet-nav-"], [data-testid="link-promotions"]) > div:first-child {
+  background-color: hsl(var(--muted));
+}
+
+.sh-v11-app.sh-v11-more :is([data-testid^="sheet-nav-"], [data-testid="link-promotions"]) > div:first-child > svg {
+  color: hsl(var(--muted-foreground));
+}
+
+.sh-v11-app.sh-v11-more :is([data-testid^="sheet-nav-"], [data-testid="link-promotions"]) > span:first-of-type {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Stable, shared surfaces for dialogs rendered through portals. */
+.sh-v11-app.sh-welcome-v7,
+.sh-v11-app.sh-signup-welcome,
+.sh-v11-app.sh-onboarding-card {
+  border-color: hsl(var(--border));
+  border-radius: 16px;
+  background: hsl(var(--card));
+  color: hsl(var(--card-foreground));
+  box-shadow: 0 20px 64px hsl(0 0% 0% / .42), 0 0 0 1px hsl(var(--foreground) / .025);
+}
+
+.sh-v11-app.sh-welcome-v7 [data-testid="text-welcome-v7-title"],
+.sh-v11-app.sh-signup-welcome [data-testid="text-welcome-title"],
+.sh-v11-app.sh-onboarding-card [data-testid="text-onboarding-title"] {
+  letter-spacing: -.025em;
+  line-height: 1.25;
+}
+
+.sh-v11-app.sh-welcome-v7 [data-testid="text-welcome-v7-body"],
+.sh-v11-app.sh-signup-welcome > div:nth-child(2),
+.sh-v11-app.sh-onboarding-card [data-testid="text-onboarding-body"] {
+  line-height: 1.65;
+}
+
+.sh-v11-app.sh-welcome-v7 [data-testid^="button-welcome-v7-"],
+.sh-v11-app.sh-signup-welcome button,
+.sh-v11-app.sh-onboarding-card button {
+  min-height: 40px;
+}
+
+.sh-onboarding-overlay [data-testid="onboarding-spotlight"] {
+  border-color: hsl(var(--primary));
+  border-radius: 12px;
+}
+
+.sh-v11-app.sh-onboarding-card {
+  width: 100%;
+  max-height: calc(100dvh - 2rem - var(--sat, env(safe-area-inset-top, 0px)) - var(--sab, env(safe-area-inset-bottom, 0px)));
+  overflow-y: auto;
+}
+
+.sh-v11-app.sh-onboarding-card > :last-child {
+  border-color: hsl(var(--border));
+  background: hsl(var(--muted) / .58);
+}
+
+/* Install and deployment notices read like part of the app, not browser chrome. */
+.sh-v11-app.sh-install-card {
+  border-color: hsl(var(--border));
+  border-radius: 15px;
+  background: hsl(var(--card) / .98);
+  box-shadow: 0 14px 40px hsl(0 0% 0% / .38), 0 0 0 1px hsl(var(--foreground) / .025);
+  backdrop-filter: blur(14px);
+}
+
+.sh-v11-app.sh-install-card > div:first-child {
+  border: 1px solid hsl(var(--primary) / .14);
+}
+
+/* Release notes have a clear editorial rhythm while preserving published copy. */
+.sh-whats-new-page > :first-child {
+  padding: 2px 2px 4px;
+}
+
+.sh-whats-new-page > :first-child h1 {
+  font-size: clamp(1.55rem, 4vw, 2rem);
+  letter-spacing: -.045em;
+}
+
+.sh-whats-new-page > :first-child p {
+  max-width: 52ch;
+  line-height: 1.55;
+}
+
+.sh-whats-new-page > section {
+  border-radius: 15px;
+  background: hsl(var(--card));
+  box-shadow: 0 8px 24px hsl(0 0% 0% / .12);
+}
+
+.sh-whats-new-page article {
+  scroll-margin-top: 5rem;
+  padding-block: clamp(1.25rem, 4vw, 1.75rem);
+}
+
+.sh-whats-new-page article h2 {
+  letter-spacing: -.025em;
+}
+
+.sh-whats-new-page article .prose {
+  max-width: 72ch;
+  line-height: 1.7;
+}
+
+/* Notification center stays readable at both its popover and sheet sizes. */
+.sh-v11-app.sh-notification-panel {
+  border: 1px solid hsl(var(--border));
+  border-radius: 14px;
+  background: hsl(var(--card));
+}
+
+.sh-v11-app.sh-notification-panel > :first-child {
+  border-color: hsl(var(--border));
+  background: hsl(var(--card) / .96);
+}
+
+.sh-v11-app.sh-notification-panel [data-testid^="notification-item-"]:focus-visible,
+.sh-v11-app.sh-notification-panel [data-testid^="notification-subitem-"]:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -2px;
+}
+
+.sh-notification-trigger:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
+}
+
+/* Shared feedback states: brand-led framing, with errors still clearly semantic. */
+.sh-toast.sh-portal-surface:not(.destructive) {
+  border-color: hsl(var(--border));
+  border-left: 3px solid hsl(var(--primary) / .72);
+  border-radius: 13px;
+  background: hsl(var(--card) / .97);
+  box-shadow: 0 12px 36px hsl(0 0% 0% / .3);
+}
+
+.sh-toast.sh-portal-surface:not(.destructive) [data-radix-toast-description] {
+  color: hsl(var(--muted-foreground));
+  line-height: 1.5;
+}
+
+.sh-empty-state {
+  min-height: 176px;
+}
+
+.sh-empty-state > span:first-child {
+  border: 1px solid hsl(var(--primary) / .14);
+  background: hsl(var(--primary) / .075);
+}
+
+.sh-query-error-state[role="alert"] {
+  border-color: hsl(var(--destructive) / .25);
+  border-radius: 14px;
+  background: hsl(var(--card));
+}
+
+.sh-query-error-state[role="alert"] > svg {
+  color: hsl(var(--sh-danger-text));
+}
+
+.sh-v11-app.sh-error-boundary > div {
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid hsl(var(--border));
+  border-radius: 18px;
+  background: hsl(var(--card));
+  box-shadow: 0 18px 60px hsl(0 0% 0% / .32);
+}
+
+.sh-error-boundary .sh-error-mark {
+  color: hsl(var(--sh-danger-text));
+  border: 1px solid hsl(var(--sh-danger-text) / .2);
+  background: hsl(var(--destructive) / .09);
+}
+
+.sh-v11-app.sh-error-boundary details {
+  border: 1px solid hsl(var(--border));
+  text-align: left;
+}
+
+@media (max-width: 640px) {
+  .sh-v11-app.sh-install-card {
+    padding: 13px;
+    gap: 10px;
+  }
+
+  .sh-v11-app.sh-notification-panel {
+    border-radius: 14px 14px 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sh-sidebar [data-sidebar="menu-button"],
+  .sh-sidebar [data-sidebar="menu-button"] > svg:first-child {
+    transition: none;
+  }
+
+  .sh-onboarding-overlay [data-testid="onboarding-spotlight"] {
+    transition: none;
+  }
+
+  .sh-onboarding-card .transition-all {
+    transition: none;
+  }
+
+  .sh-toast.sh-portal-surface {
+    transition: none;
+  }
+}
+
+/* Portalled surfaces do not inherit the app-shell font; attach it directly to
+   each content root, without changing placement, collision, or focus behavior. */
+.sh-portal-surface {
+  --font-sans: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+  font-family: var(--font-sans);
+}
+
+.sh-toast.sh-portal-surface {
+  font-family: var(--font-sans);
+}
