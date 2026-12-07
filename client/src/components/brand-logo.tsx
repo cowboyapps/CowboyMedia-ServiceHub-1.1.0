@@ -1,4 +1,3 @@
-import lightBgLogo from "@assets/cowboymedia_servicehub_light_trimmed.png";
 import darkBgLogo from "@assets/cowboymedia_servicehub_dark_trimmed.png";
 
 interface BrandLogoProps {
@@ -15,16 +14,10 @@ export function BrandLogo({
   return (
     <span className="contents" data-testid={dataTestId}>
       <img
-        src={lightBgLogo}
-        alt={alt}
-        loading="eager"
-        className={`block dark:hidden ${className ?? ""}`}
-      />
-      <img
         src={darkBgLogo}
         alt={alt}
         loading="eager"
-        className={`hidden dark:block ${className ?? ""}`}
+        className={`block ${className ?? ""}`}
       />
     </span>
   );

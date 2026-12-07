@@ -1,0 +1,101 @@
+{
+  "initialStaticGraph": [
+    {
+      "key": "index.html",
+      "file": "assets/index-DLlrfGT2.js",
+      "name": "index",
+      "src": "index.html",
+      "isEntry": true,
+      "dynamicImports": [
+        "src/pages/alert-detail.tsx",
+        "src/pages/news-page.tsx",
+        "src/pages/news-detail.tsx",
+        "src/pages/promotions.tsx",
+        "src/pages/tickets-page.tsx",
+        "src/pages/ticket-detail.tsx",
+        "src/pages/whmcs-ticket-detail.tsx",
+        "src/pages/settings-page.tsx",
+        "src/pages/billing-page.tsx",
+        "src/pages/my-services-page.tsx",
+        "_admin-portal-B-fRRMtS.js",
+        "src/pages/messages-page.tsx",
+        "src/pages/report-request-page.tsx",
+        "src/pages/service-updates-page.tsx",
+        "src/pages/service-detail.tsx",
+        "src/pages/downloads-page.tsx",
+        "src/pages/community-chat-page.tsx",
+        "src/pages/knowledge-page.tsx",
+        "src/pages/whats-new-page.tsx"
+      ],
+      "css": [
+        "assets/index-hoLFEi0-.css"
+      ],
+      "assets": [
+        "assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+        "assets/ServiceHub_Loading_Screen_1778502829390-Je7YH3Sl.mp4",
+        "assets/cowboymedia_servicehub_light_trimmed-CeDBe6GL.png"
+      ]
+    }
+  ],
+  "initialCss": [
+    {
+      "file": "assets/index-hoLFEi0-.css",
+      "rawBytes": 234945,
+      "gzipBytes": 37660
+    }
+  ],
+  "initialJavaScript": {
+    "files": [
+      "assets/index-DLlrfGT2.js"
+    ],
+    "rawBytes": 897877,
+    "gzipBytes": 269609
+  },
+  "dashboardToAlertsAdditionalJavaScript": 0,
+  "alertDetailAdditionalJavaScript": {
+    "files": [
+      "assets/alert-detail-BFVkXKvm.js",
+      "assets/use-analytics-view-BUFUxmV_.js",
+      "assets/analytics-ByJ4bNAc.js",
+      "assets/image-lightbox-DhsiRjtz.js",
+      "assets/arrow-down-BK0yj7zS.js"
+    ],
+    "rawBytes": 16636,
+    "gzipBytes": 5682
+  },
+  "adminAdditionalJavaScript": {
+    "files": [
+      "assets/admin-portal-B-fRRMtS.js",
+      "assets/textarea-Dn3o9k5F.js",
+      "assets/image-lightbox-DhsiRjtz.js",
+      "assets/poll-composer-CSH-qq6Q.js",
+      "assets/chart-column-DUXObQlw.js",
+      "assets/alert-dialog-DuMwMQSe.js",
+      "assets/select-BtACE64t.js",
+      "assets/switch-mRSeOfqx.js",
+      "assets/quick-response-vars-oUEKXTdh.js",
+      "assets/whmcs-tickets-CH2_G7hh.js",
+      "assets/user-Bxg4ifsR.js",
+      "assets/paperclip-Dj2zbOVE.js",
+      "assets/send-BwmF4zug.js",
+      "assets/server-cog-C-XDW-1v.js",
+      "assets/notification-categories-DXisrfir.js",
+      "assets/bug-DOYlladu.js",
+      "assets/wallet-0JxA6ri3.js",
+      "assets/rotate-cw-B5FDv3NO.js",
+      "assets/image-plus-DFsQqisM.js",
+      "assets/trash-2-v_n9sp1V.js",
+      "assets/copy-BhguVAL0.js",
+      "assets/eye-off-BlGDFYz0.js",
+      "assets/eye-C27xfHqN.js",
+      "assets/play-BaWN-AAx.js",
+      "assets/rotate-ccw-C3V6uLNl.js",
+      "assets/circle-DW25kPfM.js",
+      "assets/tag-Cseu-TrF.js",
+      "assets/package-pyJvJMir.js"
+    ],
+    "rawBytes": 499799,
+    "gzipBytes": 117381
+  },
+  "dynamicRoutes": 19
+}

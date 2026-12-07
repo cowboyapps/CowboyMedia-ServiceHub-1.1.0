@@ -1,0 +1,109 @@
+{
+  "initialStaticGraph": [
+    {
+      "key": "index.html",
+      "file": "assets/index-DXjWLAq0.js",
+      "name": "index",
+      "src": "index.html",
+      "isEntry": true,
+      "dynamicImports": [
+        "src/pages/alert-detail.tsx",
+        "src/pages/news-page.tsx",
+        "src/pages/news-detail.tsx",
+        "src/pages/promotions.tsx",
+        "src/pages/tickets-page.tsx",
+        "src/pages/ticket-detail.tsx",
+        "src/pages/whmcs-ticket-detail.tsx",
+        "src/pages/settings-page.tsx",
+        "src/pages/billing-page.tsx",
+        "src/pages/my-services-page.tsx",
+        "_admin-portal-negxndkk.js",
+        "src/pages/messages-page.tsx",
+        "src/pages/report-request-page.tsx",
+        "src/pages/service-updates-page.tsx",
+        "src/pages/service-detail.tsx",
+        "src/pages/downloads-page.tsx",
+        "src/pages/forgot-password-page.tsx",
+        "src/pages/reset-password-page.tsx",
+        "src/pages/public-status-page.tsx",
+        "src/pages/public-incident-page.tsx",
+        "src/pages/community-chat-page.tsx",
+        "src/pages/knowledge-page.tsx",
+        "src/pages/whats-new-page.tsx"
+      ],
+      "css": [
+        "assets/index-BSu77I1H.css"
+      ],
+      "assets": [
+        "assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+        "assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4"
+      ]
+    }
+  ],
+  "initialCss": [
+    {
+      "file": "assets/index-BSu77I1H.css",
+      "rawBytes": 234867,
+      "gzipBytes": 37644
+    }
+  ],
+  "initialJavaScript": {
+    "files": [
+      "assets/index-DXjWLAq0.js"
+    ],
+    "rawBytes": 863833,
+    "gzipBytes": 262539
+  },
+  "dashboardToAlertsAdditionalJavaScript": 0,
+  "alertDetailAdditionalJavaScript": {
+    "files": [
+      "assets/alert-detail-JjSBN8VL.js",
+      "assets/use-analytics-view-ePKFhN8t.js",
+      "assets/analytics-ByJ4bNAc.js",
+      "assets/image-lightbox-dpMe28kP.js",
+      "assets/rich-text-content-5qvJhTzy.js",
+      "assets/arrow-down-C_sK26ap.js",
+      "assets/info-DfHGpYKU.js"
+    ],
+    "rawBytes": 17473,
+    "gzipBytes": 6285
+  },
+  "adminAdditionalJavaScript": {
+    "files": [
+      "assets/admin-portal-negxndkk.js",
+      "assets/textarea-pIOwEe31.js",
+      "assets/rich-text-content-5qvJhTzy.js",
+      "assets/image-lightbox-dpMe28kP.js",
+      "assets/poll-composer-cWqKYkz2.js",
+      "assets/chart-column-C3d4jtvd.js",
+      "assets/alert-dialog-RjwkqnuY.js",
+      "assets/select-Bi2-QsMA.js",
+      "assets/chevron-up-CM2pPipA.js",
+      "assets/switch-DUb9Rk0B.js",
+      "assets/quick-response-vars-CPG0sxip.js",
+      "assets/whmcs-tickets-BswmLuXu.js",
+      "assets/user-DBDAty_a.js",
+      "assets/paperclip-XqUWIo1X.js",
+      "assets/send-6OA5bomw.js",
+      "assets/server-cog-CJ8BuNiK.js",
+      "assets/notification-categories-DXisrfir.js",
+      "assets/shield-check-CAw9S6K_.js",
+      "assets/bug-B_J4wkhS.js",
+      "assets/wallet-Ck9bHBhm.js",
+      "assets/rotate-cw-BumPCYiN.js",
+      "assets/image-plus-fM_Ywrv8.js",
+      "assets/trash-2-Dowj4VZ2.js",
+      "assets/copy-CSdM4BaJ.js",
+      "assets/eye-off-DXq0N9_I.js",
+      "assets/eye-BoD03gkP.js",
+      "assets/play-CpsxAOBN.js",
+      "assets/rotate-ccw-CiFIWph6.js",
+      "assets/circle-3FTTROHn.js",
+      "assets/tag-C0zn2oPy.js",
+      "assets/package-BrLBtFlr.js"
+    ],
+    "rawBytes": 501103,
+    "gzipBytes": 118270
+  },
+  "dynamicRoutes": 23
+}

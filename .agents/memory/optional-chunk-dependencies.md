@@ -1,6 +1,6 @@
 ---
 name: Optional chunk dependency measurement
-description: Why apparent route splitting can still download optional libraries at startup
+description: Full startup dependency graphs and pitfalls in measuring streaming media transfers
 ---
 
 Measure startup using the full transitive static import graph, not just the
@@ -30,3 +30,15 @@ production ESM entry first, then import Admin before other lazy pages can
 initialize its dependencies and mask a cycle. Keep this check before staged
 artifact promotion. A DOM-backed module-initialization check does not verify
 signed-in rendering or user interactions.
+
+Measure streaming media independently of Chrome's nominal download throttling.
+
+**Why:** MP4 range responses bypassed the usual browser download limit, making
+the apparent transfer rate inconsistent with the declared network profile.
+Finished-only resource timing also omitted partial downloads that were cancelled.
+
+**How to apply:** Enforce a shared response-body bandwidth budget at a local
+fixture origin, including ranges. Count partial received bytes, not only finished
+requests. State whether the reported trace includes service-worker background
+traffic; page-target traces alone do not. Keep API fixtures and physical-device
+claims clearly separate from the browser simulation.

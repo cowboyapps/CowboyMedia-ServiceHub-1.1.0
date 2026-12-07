@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { APP_VERSION } from "@shared/version";
 import logoImg from "@assets/cowboymedia_servicehub_dark_trimmed.png";
-import splashVideoUrl from "@assets/ServiceHub_Loading_Screen_1778502829390.mp4";
+import splashVideoUrl from "@assets/ServiceHub_Loading_Screen_optimized.mp4";
 
 const VISIBLE_MS = 2000;
 const FADE_MS = 200;
@@ -11,6 +11,20 @@ export function SplashScreen({ onComplete }: { onComplete: () => void }) {
   const [videoReady, setVideoReady] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const completedRef = useRef(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    // Restore the source after a StrictMode effect replay, if necessary.
+    if (!video.getAttribute("src")) video.src = splashVideoUrl;
+    return () => {
+      // Removing a video element alone can leave its preload downloading.
+      // Release it only after the splash unmounts; do not interrupt the intro.
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    };
+  }, []);
 
   const beginFadeOut = useCallback(() => {
     setFadeOut((prev) => prev || true);

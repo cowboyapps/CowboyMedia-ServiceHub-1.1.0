@@ -1,0 +1,731 @@
+{
+  "chromium": "Chrome/155.0.8059.79",
+  "profile": {
+    "viewport": "Chromium phone viewport 390x844, DPR 3, mobile layout emulation",
+    "downloadBytesPerSecond": 200000,
+    "uploadBytesPerSecond": 93750,
+    "latencyMs": 150,
+    "cpuSlowdown": 4,
+    "note": "Local gzip static server with a shared 200KB/s response pacer (including media ranges), CDP 150ms latency and 4x CPU; guest API fixtures; service worker bypassed; third-party fonts blocked. Not physical-device or production API latency. Transfer totals are foreground page-target bytes; worker installation/background traffic is excluded."
+  },
+  "observationMs": 15000,
+  "runs": [
+    {
+      "trial": 1,
+      "kind": "cold",
+      "splashAt": 2246.399999999907,
+      "splashRemovedAt": 4483.800000000047,
+      "videoReadyAt": null,
+      "authAt": 2483.5,
+      "errors": [],
+      "paints": [
+        {
+          "name": "first-paint",
+          "ms": 628
+        },
+        {
+          "name": "first-contentful-paint",
+          "ms": 2308
+        }
+      ],
+      "domContentLoadedMs": 2091.5,
+      "loadMs": 2095,
+      "splashPresent": false,
+      "totalTransferBytes": 637067,
+      "jsTransferBytes": 262868,
+      "mediaTransferBytes": 112661,
+      "requests": [
+        {
+          "url": "/",
+          "type": "Document",
+          "encodedBytes": 1043,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-DXjWLAq0.js",
+          "type": "Script",
+          "encodedBytes": 262868,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-BSu77I1H.css",
+          "type": "Stylesheet",
+          "encodedBytes": 37965,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/api/auth/me",
+          "type": "Fetch",
+          "encodedBytes": 202,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+          "type": "Image",
+          "encodedBytes": 222093,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4",
+          "type": "Media",
+          "encodedBytes": 112661,
+          "status": 206,
+          "cached": false
+        },
+        {
+          "url": "/favicon.png",
+          "type": "Other",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "kind": "warm-same-session",
+      "splashAt": null,
+      "splashRemovedAt": null,
+      "videoReadyAt": null,
+      "authAt": 534.5,
+      "errors": [],
+      "paints": [
+        {
+          "name": "first-paint",
+          "ms": 308
+        },
+        {
+          "name": "first-contentful-paint",
+          "ms": 560
+        }
+      ],
+      "domContentLoadedMs": 283.69999999995343,
+      "loadMs": 293.5,
+      "splashPresent": false,
+      "totalTransferBytes": 672,
+      "jsTransferBytes": 0,
+      "mediaTransferBytes": 0,
+      "requests": [
+        {
+          "url": "/",
+          "type": "Document",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-DXjWLAq0.js",
+          "type": "Script",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-BSu77I1H.css",
+          "type": "Stylesheet",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/api/auth/me",
+          "type": "Fetch",
+          "encodedBytes": 202,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/favicon.png",
+          "type": "Other",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+          "type": "Image",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "trial": 1,
+      "kind": "warm-new-session",
+      "splashAt": 445.30000000004657,
+      "splashRemovedAt": 2691.5,
+      "videoReadyAt": 682.0999999998603,
+      "authAt": 652.0999999998603,
+      "errors": [],
+      "paints": [
+        {
+          "name": "first-paint",
+          "ms": 412
+        },
+        {
+          "name": "first-contentful-paint",
+          "ms": 468
+        }
+      ],
+      "domContentLoadedMs": 394.19999999995343,
+      "loadMs": 408.89999999990687,
+      "splashPresent": false,
+      "totalTransferBytes": 431004,
+      "jsTransferBytes": 0,
+      "mediaTransferBytes": 430332,
+      "requests": [
+        {
+          "url": "/",
+          "type": "Document",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-DXjWLAq0.js",
+          "type": "Script",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-BSu77I1H.css",
+          "type": "Stylesheet",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+          "type": "Image",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/api/auth/me",
+          "type": "Fetch",
+          "encodedBytes": 202,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4",
+          "type": "Media",
+          "encodedBytes": 430332,
+          "status": 206,
+          "cached": true
+        },
+        {
+          "url": "/favicon.png",
+          "type": "Other",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "kind": "cold",
+      "splashAt": 2203.0999999998603,
+      "splashRemovedAt": 4432.699999999953,
+      "videoReadyAt": null,
+      "authAt": 2446.8000000000466,
+      "errors": [],
+      "paints": [
+        {
+          "name": "first-paint",
+          "ms": 636
+        },
+        {
+          "name": "first-contentful-paint",
+          "ms": 2256
+        }
+      ],
+      "domContentLoadedMs": 2080.0999999998603,
+      "loadMs": 2086,
+      "splashPresent": false,
+      "totalTransferBytes": 637288,
+      "jsTransferBytes": 262868,
+      "mediaTransferBytes": 112882,
+      "requests": [
+        {
+          "url": "/",
+          "type": "Document",
+          "encodedBytes": 1043,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-DXjWLAq0.js",
+          "type": "Script",
+          "encodedBytes": 262868,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-BSu77I1H.css",
+          "type": "Stylesheet",
+          "encodedBytes": 37965,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/api/auth/me",
+          "type": "Fetch",
+          "encodedBytes": 202,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+          "type": "Image",
+          "encodedBytes": 222093,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4",
+          "type": "Media",
+          "encodedBytes": 112882,
+          "status": 206,
+          "cached": false
+        },
+        {
+          "url": "/favicon.png",
+          "type": "Other",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "kind": "warm-same-session",
+      "splashAt": null,
+      "splashRemovedAt": null,
+      "videoReadyAt": null,
+      "authAt": 569.3999999999069,
+      "errors": [],
+      "paints": [
+        {
+          "name": "first-paint",
+          "ms": 332
+        },
+        {
+          "name": "first-contentful-paint",
+          "ms": 588
+        }
+      ],
+      "domContentLoadedMs": 317.39999999990687,
+      "loadMs": 329.19999999995343,
+      "splashPresent": false,
+      "totalTransferBytes": 672,
+      "jsTransferBytes": 0,
+      "mediaTransferBytes": 0,
+      "requests": [
+        {
+          "url": "/",
+          "type": "Document",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-DXjWLAq0.js",
+          "type": "Script",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-BSu77I1H.css",
+          "type": "Stylesheet",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/api/auth/me",
+          "type": "Fetch",
+          "encodedBytes": 202,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/favicon.png",
+          "type": "Other",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+          "type": "Image",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "trial": 2,
+      "kind": "warm-new-session",
+      "splashAt": 394.79999999981374,
+      "splashRemovedAt": 2629.899999999907,
+      "videoReadyAt": 607.8999999999069,
+      "authAt": 582.8999999999069,
+      "errors": [],
+      "paints": [
+        {
+          "name": "first-paint",
+          "ms": 368
+        },
+        {
+          "name": "first-contentful-paint",
+          "ms": 412
+        }
+      ],
+      "domContentLoadedMs": 347.89999999990687,
+      "loadMs": 357,
+      "splashPresent": false,
+      "totalTransferBytes": 441000,
+      "jsTransferBytes": 0,
+      "mediaTransferBytes": 440328,
+      "requests": [
+        {
+          "url": "/",
+          "type": "Document",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-DXjWLAq0.js",
+          "type": "Script",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-BSu77I1H.css",
+          "type": "Stylesheet",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+          "type": "Image",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/api/auth/me",
+          "type": "Fetch",
+          "encodedBytes": 202,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4",
+          "type": "Media",
+          "encodedBytes": 440328,
+          "status": 206,
+          "cached": true
+        },
+        {
+          "url": "/favicon.png",
+          "type": "Other",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "kind": "cold",
+      "splashAt": 2202.2999999998137,
+      "splashRemovedAt": 4438.09999999986,
+      "videoReadyAt": null,
+      "authAt": 2438.2999999998137,
+      "errors": [],
+      "paints": [
+        {
+          "name": "first-paint",
+          "ms": 612
+        },
+        {
+          "name": "first-contentful-paint",
+          "ms": 2252
+        }
+      ],
+      "domContentLoadedMs": 2065.899999999907,
+      "loadMs": 2071.7999999998137,
+      "splashPresent": false,
+      "totalTransferBytes": 638399,
+      "jsTransferBytes": 262868,
+      "mediaTransferBytes": 113993,
+      "requests": [
+        {
+          "url": "/",
+          "type": "Document",
+          "encodedBytes": 1043,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-DXjWLAq0.js",
+          "type": "Script",
+          "encodedBytes": 262868,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-BSu77I1H.css",
+          "type": "Stylesheet",
+          "encodedBytes": 37965,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/api/auth/me",
+          "type": "Fetch",
+          "encodedBytes": 202,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+          "type": "Image",
+          "encodedBytes": 222093,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4",
+          "type": "Media",
+          "encodedBytes": 113993,
+          "status": 206,
+          "cached": false
+        },
+        {
+          "url": "/favicon.png",
+          "type": "Other",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "kind": "warm-same-session",
+      "splashAt": null,
+      "splashRemovedAt": null,
+      "videoReadyAt": null,
+      "authAt": 548.3000000000466,
+      "errors": [],
+      "paints": [
+        {
+          "name": "first-paint",
+          "ms": 336
+        },
+        {
+          "name": "first-contentful-paint",
+          "ms": 568
+        }
+      ],
+      "domContentLoadedMs": 306.5,
+      "loadMs": 317.89999999990687,
+      "splashPresent": false,
+      "totalTransferBytes": 672,
+      "jsTransferBytes": 0,
+      "mediaTransferBytes": 0,
+      "requests": [
+        {
+          "url": "/",
+          "type": "Document",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-DXjWLAq0.js",
+          "type": "Script",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-BSu77I1H.css",
+          "type": "Stylesheet",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/api/auth/me",
+          "type": "Fetch",
+          "encodedBytes": 202,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/favicon.png",
+          "type": "Other",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+          "type": "Image",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        }
+      ]
+    },
+    {
+      "trial": 3,
+      "kind": "warm-new-session",
+      "splashAt": 363.0999999998603,
+      "splashRemovedAt": 2606.5,
+      "videoReadyAt": 582.0999999998603,
+      "authAt": 553.0999999998603,
+      "errors": [],
+      "paints": [
+        {
+          "name": "first-paint",
+          "ms": 336
+        },
+        {
+          "name": "first-contentful-paint",
+          "ms": 384
+        }
+      ],
+      "domContentLoadedMs": 308.5999999998603,
+      "loadMs": 319.0999999998603,
+      "splashPresent": false,
+      "totalTransferBytes": 441004,
+      "jsTransferBytes": 0,
+      "mediaTransferBytes": 440332,
+      "requests": [
+        {
+          "url": "/",
+          "type": "Document",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-DXjWLAq0.js",
+          "type": "Script",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/index-BSu77I1H.css",
+          "type": "Stylesheet",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+          "type": "Image",
+          "encodedBytes": 0,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/api/auth/me",
+          "type": "Fetch",
+          "encodedBytes": 202,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        },
+        {
+          "url": "/assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4",
+          "type": "Media",
+          "encodedBytes": 440332,
+          "status": 206,
+          "cached": true
+        },
+        {
+          "url": "/favicon.png",
+          "type": "Other",
+          "encodedBytes": 235,
+          "status": 200,
+          "cached": false,
+          "finished": true
+        }
+      ]
+    }
+  ]
+}

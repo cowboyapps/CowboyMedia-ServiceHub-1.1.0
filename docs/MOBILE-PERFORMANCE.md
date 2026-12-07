@@ -1,5 +1,190 @@
 # Mobile performance comparison
 
+## V11 startup pass — December 7, 2026
+
+This pass keeps the approved animation, not just its logo: all **121 frames**,
+**652×1408** dimensions, **24 fps**, and **5.041667-second source duration** remain.
+The visible splash is still **2,000 ms + a 200 ms fade**, with the existing
+2,700 ms safety completion. No faster paint result is obtained by shortening it.
+
+### What changed
+
+- Re-encoded the original complete MP4 as H.264, with `moov` playback metadata at
+  the front instead of the end. The shipped video is **973,149 bytes** instead of
+  **2,653,147 bytes**, a **63.3% reduction**. The original remains tracked.
+  Compression is not pixel-lossless: whole-video SSIM is **0.996016**. A
+  side-by-side decoded frame check showed the same artwork, framing and motion;
+  no new animation, cropping, scaling, frame-rate change or trimming was used.
+- Explicitly release the video source when the splash unmounts. Removing the
+  element alone allowed hidden preload traffic to continue on the measurement
+  browser. Playback is not stopped before the existing fade/completion.
+- Render only the visible dark-theme brand logo. ServiceHub is permanently dark;
+  the CSS-hidden light-theme `<img>` was still downloading another **222,749-byte**
+  image on cold startup. The visible logo and its sizing are unchanged.
+- Load password recovery, public status and public incident screens through the
+  existing lazy-page loading/retry/recovery boundary, only when opened. Main auth,
+  dashboard, services and alerts remain eager. `main.tsx` needed no change.
+
+### Complete initial static graph
+
+The production manifest's transitive static closure contains one JavaScript
+chunk in both builds; **there are no hidden statically imported vendor chunks**.
+The graph files include every static edge, CSS and referenced media, and also
+record the dynamic routes separately:
+
+- [Before graph](evidence/mobile-startup-before-graph.json)
+- [After graph](evidence/mobile-startup-after-graph.json)
+
+| Built resource | Before | After |
+| --- | ---: | ---: |
+| All initial JavaScript, raw | 897,877 B | 863,833 B |
+| All initial JavaScript, gzip estimate | 269,609 B | 262,539 B |
+| Initial CSS, gzip estimate | 37,660 B | 37,644 B |
+| On-demand pages | 19 | 23 |
+| Splash file, complete | 2,653,147 B | 973,149 B |
+
+JavaScript gzip savings are **2.6%**, not a dramatic entry-file claim. Most
+startup transfer savings come from the video and the unnecessary logo. Asset
+references in the graph are not assumed to have transferred: actual requests
+are recorded separately, including partial media requests.
+
+### Mobile measurement method
+
+Production Vite builds, Chromium phone viewport **390×844 / DPR 3**, **4× CPU
+slowdown**, **150 ms added request latency**, **200,000 B/s aggregate download**
+(1.6 Mbit/s) and **93,750 B/s upload**. The local static fixture serves gzip for
+JS/CSS/HTML, immutable hashed assets, ETag revalidation and MP4 range responses.
+All response bodies share a server-side bandwidth budget. Chrome's nominal CDP
+download limit did not reliably throttle MP4 ranges; using that alone produced
+unrealistic media rates, so it was not used for these final measurements.
+
+Three independent fresh browser contexts are measured, each followed by:
+
+1. **Cold:** empty browser cache and session, first phone visit.
+2. **Warm same session:** reload, cache retained, `splashShown` retained.
+3. **Warm new session:** reload with only session storage cleared; asset cache
+   retained, splash shown again.
+
+Each navigation has a fixed **15-second observation window**. Reported transfer
+is the page target's CDP encoded network bytes, including headers, range
+responses and received bytes from unfinished/cancelled requests. It excludes
+third-party fonts (blocked identically in both runs), browser housekeeping and
+service-worker installation/background traffic. The bandwidth pacer nevertheless
+applies to worker requests too. Page requests bypass service-worker fetch
+handling for comparable browser-cache measurements; recovery is checked with
+the separate service-worker regressions.
+
+The guest API is an isolated local fixture, not a live service or database.
+These are repeatable mobile-layout/network simulations, **not physical iPhone
+or Android measurements**, production API latency, signed-in dashboard timings,
+or Lighthouse scores. “Auth ready” means the guest password form appeared;
+“splash removed” measures when it no longer blocks interaction. `canplay` means
+video decode readiness, not a guarantee that the first decoded frame was painted.
+
+### Measured before/after results
+
+Chromium **155.0.8059.79**, median of three trials per scenario. Transfer counts
+below are the foreground 15-second trace, **not** the full MP4 file size.
+Raw per-request traces and individual loading measurements:
+[before](evidence/mobile-startup-before.json) /
+[after](evidence/mobile-startup-after.json).
+
+| Foreground transfer | Before | After | Change |
+| --- | ---: | ---: | ---: |
+| Cold phone startup, all recorded resources | 2,618,804 B | 637,288 B | **−75.7%** |
+| Cold startup, JavaScript | 269,938 B | 262,868 B | −2.6% |
+| Cold startup, video ranges/partial downloads | 1,864,291 B | 112,882 B | −93.9% |
+| Warm same-session reload, all recorded resources | 672 B | 672 B | unchanged |
+| Warm same-session video | 0 B | 0 B | unchanged |
+| Warm new-session startup, all recorded resources | 748,531 B | 441,000 B | **−41.1%** |
+| Warm new-session video ranges | 747,859 B | 440,328 B | −41.1% |
+
+| Loading measurement from navigation | Before | After |
+| --- | ---: | ---: |
+| Cold first contentful paint | 2,272 ms | 2,256 ms |
+| Cold guest password form appeared (behind splash) | 2,455 ms | 2,447 ms |
+| Cold splash removed / form unobstructed | 4,465 ms | 4,438 ms |
+| Warm same-session first contentful paint | 576 ms | 568 ms |
+| Warm same-session password form appeared | 555 ms | 548 ms |
+| Warm new-session first contentful paint | 352 ms | 412 ms |
+| Warm new-session splash removed | 2,566 ms | 2,630 ms |
+| Warm new-session video `canplay` | 396 ms | 608 ms |
+
+The result is substantially fewer downloads, **not a meaningful reduction in
+loading wait**. Small timings vary, and the warm new-session measurements are
+slightly slower in this run. Splash mount-to-removal medians remain about
+2.24 seconds in both versions under 4× CPU emulation (the configured timer and
+fade remain exactly 2,000 + 200 ms).
+
+On this deliberately constrained cold profile, neither version reached
+`canplay` before splash completion in any of the three trials: both used the
+unchanged fallback logo. All warm new-session trials reached `canplay` before
+the fade. On the unthrottled safe fixture preview, the 390×844 screenshot showed
+the optimized animation playing with the unchanged artwork and layout.
+No JavaScript errors were recorded in any of the eighteen measured navigations.
+
+### Preservation and verification
+
+- Phone/portrait and once-per-session conditions, fallback logo/version,
+  video error handling, fixed timer, fade, safety completion and session reset
+  on stale-version reload are preserved.
+- No bottom-navigation edits, manual vendor chunks, data freshness/caching
+  changes, authentication endpoint/provider changes, SW recovery changes,
+  version updates, production writes, Git pushes or deployment.
+- **127 focused regression tests across 12 files passed**, including actual
+  splash timing/error/unmount tests, lazy page direct links/retry, auth state
+  transitions, public status/incident rendering, dashboard/service/alert status,
+  installed-PWA banners, service-worker offline/cache/deploy recovery, and style.
+- Full TypeScript and application ESLint checks passed. The production client
+  build and initialization of all **23 lazy page imports** passed, including
+  opening Admin first to expose initialization cycles.
+- Signed-in UI and physical-device Safari playback were not browser-verified.
+
+### Reproduce without starting notification jobs
+
+Baseline source: `a3723af006d01d5b52317b48b3f44900167df8de`. Use a temporary
+archive of that revision with the same installed dependencies; do not switch,
+reset or overwrite the main working tree. Build each client with the same Vite
+configuration. These commands do not run the full application backend or
+release/deployment scripts:
+
+```sh
+npx vite build --outDir /tmp/startup-after --manifest
+npx tsx script/measure-client-bundle.ts /tmp/startup-after
+node script/measure-mobile-startup.mjs /tmp/startup-after /tmp/after-startup.json 3
+NODE_OPTIONS=--experimental-vm-modules node script/validate-client-imports.mjs /tmp/startup-after
+NODE_ENV=test npx tsx script/run-tests.ts \
+  test/splash-screen.test.ts test/lazy-page.test.ts test/stale-deploy.test.ts \
+  test/sw.test.ts test/auth-page-auth-gating.test.ts \
+  test/public-status-page.test.ts test/public-incident-page.test.ts \
+  test/dashboard-status-hero.test.ts test/alert-status-fallback.test.ts \
+  test/alerts-tab-status.test.ts test/pwa-install-banner.test.ts \
+  test/servicehub-style.test.ts
+npm run check
+npm run lint
+```
+
+Use the current measurement script against both build directories. Run trials
+sequentially, without concurrent builds/tests or another benchmark.
+
+Reproduce the full-length video encoding and quality check with FFmpeg:
+
+```sh
+ffmpeg -i attached_assets/ServiceHub_Loading_Screen_1778502829390.mp4 \
+  -map 0:v:0 -an -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p \
+  -movflags +faststart /tmp/servicehub-loading-optimized.mp4
+ffmpeg -i attached_assets/ServiceHub_Loading_Screen_1778502829390.mp4 \
+  -i /tmp/servicehub-loading-optimized.mp4 -lavfi ssim -f null -
+```
+
+The fixture-only `--serve` option permits a safe local screenshot without
+starting notification polling or using real customer data. The main workflow
+was temporarily pointed at this fixture for the screenshot, then stopped and
+restored to `npm run dev`; the backend was not started because it runs
+notification polling jobs.
+
+## Historical mobile pass — November 12, 2026
+
 Measured on November 12, 2026. This pass changes loading and unnecessary work,
 not ServiceHub's branding or page layouts. Version remains 9.5.
 
@@ -88,7 +273,7 @@ dashboard or messaging screens. Those components were checked with render tests.
 
 ## Remaining opportunities
 
-The splash video is still approximately 2.65 MB before browser caching, and
+At the time of this historical pass, the splash video was approximately 2.65 MB before browser caching, and
 some application/runtime code still loads at startup. These were not replaced
 or cosmetically changed. Production API latency, server/database load and
 real-device animation/keyboard performance were not measured in this pass.
