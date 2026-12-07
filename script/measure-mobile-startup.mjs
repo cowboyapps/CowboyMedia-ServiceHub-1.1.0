@@ -1,6 +1,7 @@
 // Local production-build benchmark. No application server, credentials, writes,
 // live data, or external notifications. Requires Chromium and the existing ws.
 // node script/measure-mobile-startup.mjs /tmp/client-build output.json [repeats]
+// Append --cold-only to omit warm diagnostic runs (budget runner).
 // node script/measure-mobile-startup.mjs /tmp/client-build --serve (safe preview)
 import { createServer } from "node:http";
 import { readFile, mkdtemp, rm, writeFile, stat } from "node:fs/promises";
@@ -11,16 +12,24 @@ import { gzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
 import WebSocket from "ws";
 
+if (!process.argv[2] || !process.argv[3]) {
+  throw new Error("Usage: node script/measure-mobile-startup.mjs BUILD OUTPUT [REPEATS] [--cold-only], or BUILD --serve");
+}
 const directory = resolve(process.argv[2]);
 const output = process.argv[3];
 const repeats = Number(process.argv[4] || 3);
+if (output !== "--serve" && (!Number.isInteger(repeats) || repeats < 1 || repeats > 10)) {
+  throw new Error("REPEATS must be an integer from 1 to 10");
+}
+await stat(join(directory, "index.html"));
+const coldOnly = process.argv.includes("--cold-only");
 const profile = {
   viewport: "Chromium phone viewport 390x844, DPR 3, mobile layout emulation",
   downloadBytesPerSecond: 200_000, uploadBytesPerSecond: 93_750,
   latencyMs: 150, cpuSlowdown: 4,
   note: "Local gzip static server with a shared 200KB/s response pacer (including media ranges), CDP 150ms latency and 4x CPU; guest API fixtures; service worker bypassed; third-party fonts blocked. Not physical-device or production API latency.",
 };
-const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".mp4": "video/mp4", ".json": "application/json" };
+const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".mp4": "video/mp4", ".json": "application/json", ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff2": "font/woff2" };
 // Chrome's network emulation does not reliably limit streaming media ranges.
 // Pace ALL response bodies at the origin, sharing one budget across requests.
 // This also avoids treating cancelled media as if the full file transferred.
@@ -54,10 +63,12 @@ const server = createServer(async (req, res) => {
     const pathname = new URL(req.url, "http://localhost").pathname;
     if (pathname.startsWith("/api/")) {
       // Fail closed: no live backend and no mutating benchmark requests.
-      res.writeHead(req.method === "GET" ? 200 : 405, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+      const status = req.method !== "GET" ? 405 : pathname === "/api/auth/me" ? 200 : 501;
+      res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
       sendBody(res, Buffer.from(pathname === "/api/auth/me" ? "null" : "[]"));
       return;
     }
+    if (req.method !== "GET") { res.writeHead(405); res.end(); return; }
     let filename = resolve(directory, "." + pathname);
     if (!filename.startsWith(directory + "/")) filename = join(directory, "index.html");
     try { if (!(await stat(filename)).isFile()) throw new Error(); }
@@ -103,15 +114,22 @@ const origin = `http://127.0.0.1:${server.address().port}`;
 const userDir = await mkdtemp(join(tmpdir(), "startup-chromium-"));
 const chrome = spawn(process.env.CHROMIUM_PATH || "chromium", [
   "--headless=new", "--no-sandbox", "--disable-dev-shm-usage",
+  "--disable-background-networking", "--disable-component-update", "--no-first-run",
   "--autoplay-policy=no-user-gesture-required", "--remote-debugging-port=0",
   `--user-data-dir=${userDir}`, "about:blank",
 ], { stdio: "ignore" });
+let launchError;
+chrome.on("error", error => { launchError = error; });
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function connect(url) {
   const socket = new WebSocket(url);
   await new Promise((resolve, reject) => { socket.once("open", resolve); socket.once("error", reject); });
   let id = 0;
   const pending = new Map(), listeners = new Set();
+  socket.on("close", () => {
+    for (const callback of pending.values()) callback.reject(new Error("Chromium connection closed"));
+    pending.clear();
+  });
   socket.on("message", raw => {
     const message = JSON.parse(raw);
     if (message.id) {
@@ -125,7 +143,14 @@ async function connect(url) {
     send(method, params = {}) {
       return new Promise((resolve, reject) => {
         const key = ++id;
-        pending.set(key, { resolve, reject });
+        const timeout = setTimeout(() => {
+          pending.delete(key);
+          reject(new Error(`Chromium timed out: ${method}`));
+        }, 15_000);
+        pending.set(key, {
+          resolve: result => { clearTimeout(timeout); resolve(result); },
+          reject: error => { clearTimeout(timeout); reject(error); },
+        });
         socket.send(JSON.stringify({ id: key, method, params }));
       });
     },
@@ -138,6 +163,8 @@ const runs = [];
 try {
   let activePort;
   for (let i = 0; i < 100; i++) {
+    if (launchError) throw launchError;
+    if (chrome.exitCode !== null) throw new Error(`Chromium exited (${chrome.exitCode})`);
     try { activePort = (await readFile(join(userDir, "DevToolsActivePort"), "utf8")).trim().split("\n"); break; }
     catch { await pause(100); }
   }
@@ -151,7 +178,17 @@ try {
     await page.send("Runtime.enable");
     await page.send("Network.enable");
     await page.send("Network.setBypassServiceWorker", { bypass: true });
-    await page.send("Network.setBlockedURLs", { urls: ["https://*", "wss://*"] });
+    // Fail closed for EVERY non-fixture HTTP origin, not only HTTPS. Nothing
+    // reaches a live API or notification service, even if app URLs change.
+    await page.send("Fetch.enable", { patterns: [{ urlPattern: "http://*" }, { urlPattern: "https://*" }] });
+    page.listeners.add(({ method, params }) => {
+      if (method !== "Fetch.requestPaused") return;
+      const allowed = new URL(params.request.url).origin === origin;
+      void page.send(allowed ? "Fetch.continueRequest" : "Fetch.failRequest",
+        allowed ? { requestId: params.requestId } : { requestId: params.requestId, errorReason: "BlockedByClient" })
+        .catch(() => {});
+    });
+    await page.send("Network.setBlockedURLs", { urls: ["ws://*", "wss://*"] });
     await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 3, mobile: true });
     await page.send("Emulation.setCPUThrottlingRate", { rate: profile.cpuSlowdown });
     await page.send("Network.emulateNetworkConditions", {
@@ -164,6 +201,7 @@ try {
     await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
       window.__startup = { splashAt: null, splashRemovedAt: null, videoReadyAt: null, authAt: null, errors: [] };
       addEventListener('error', e => { if (e.message) window.__startup.errors.push(e.message); });
+      addEventListener('unhandledrejection', e => window.__startup.errors.push(String(e.reason)));
       document.addEventListener('canplay', e => { if (e.target.tagName === 'VIDEO') window.__startup.videoReadyAt = performance.now(); }, true);
       new MutationObserver(() => {
         const s = window.__startup, now = performance.now();
@@ -173,12 +211,16 @@ try {
         if (document.querySelector('input[type="password"]') && s.authAt === null) s.authAt = now;
       }).observe(document, { childList: true, subtree: true });
     })();` });
-    for (const kind of ["cold", "warm-same-session", "warm-new-session"]) {
+    for (const kind of coldOnly ? ["cold"] : ["cold", "warm-same-session", "warm-new-session"]) {
       if (kind === "warm-new-session") await page.send("Runtime.evaluate", { expression: "sessionStorage.clear()" });
       const requests = new Map();
       const listener = ({ method, params: p }) => {
         if (method === "Network.requestWillBeSent") requests.set(p.requestId, { url: p.request.url, type: p.type, encodedBytes: 0 });
-        if (method === "Network.responseReceived") Object.assign(requests.get(p.requestId) || {}, { status: p.response.status, cached: !!(p.response.fromDiskCache || p.response.fromServiceWorker) });
+        if (method === "Network.responseReceived") Object.assign(requests.get(p.requestId) || {}, {
+          status: p.response.status, cached: !!(p.response.fromDiskCache || p.response.fromServiceWorker),
+          encodedBytes: p.response.encodedDataLength || 0,
+        });
+        if (method === "Network.requestServedFromCache") Object.assign(requests.get(p.requestId) || {}, { cached: true });
         if (method === "Network.dataReceived") {
           const item = requests.get(p.requestId);
           if (item) item.encodedBytes += p.encodedDataLength || 0;
@@ -187,6 +229,9 @@ try {
           const item = requests.get(p.requestId);
           if (item) { item.encodedBytes = p.encodedDataLength; item.finished = true; }
         }
+        if (method === "Network.loadingFailed") Object.assign(requests.get(p.requestId) || {}, {
+          failed: true, failure: p.errorText, cancelled: !!p.canceled,
+        });
       };
       page.listeners.add(listener);
       await page.send("Page.navigate", { url: origin + "/" });
@@ -207,6 +252,7 @@ try {
         trial: trial + 1, kind, ...result.value,
         totalTransferBytes: sum(() => true),
         jsTransferBytes: sum(r => r.type === "Script"),
+        imageTransferBytes: sum(r => r.type === "Image"),
         mediaTransferBytes: sum(r => r.type === "Media"),
         requests: local.map(r => ({ ...r, url: r.url.replace(origin, "") })),
       });
@@ -215,7 +261,10 @@ try {
     page.close();
     await browser.send("Target.disposeBrowserContext", { browserContextId });
   }
-  const report = { chromium: (await browser.send("Browser.getVersion")).product, profile, observationMs: 15_000, runs };
+  const report = {
+    schemaVersion: 1, fixture: "guest-v1",
+    chromium: (await browser.send("Browser.getVersion")).product, profile, observationMs: 15_000, runs,
+  };
   await writeFile(output, JSON.stringify(report, null, 2) + "\n");
 } finally {
   browser?.close();

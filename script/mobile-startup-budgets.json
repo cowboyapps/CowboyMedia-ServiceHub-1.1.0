@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "coldTrials": 3,
+  "initialJavaScriptRawBytes": 950000,
+  "initialJavaScriptGzipBytes": 285000,
+  "coldTotalTransferBytes": 750000,
+  "coldJavaScriptTransferBytes": 290000,
+  "coldImageTransferBytes": 240000,
+  "coldMediaTransferBytes": 180000
+}

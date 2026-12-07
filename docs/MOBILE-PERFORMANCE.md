@@ -1,5 +1,124 @@
 # Mobile performance comparison
 
+## Opt-in startup download budget — December 7, 2026
+
+Run **`npm run perf:startup`** to build the production client, measure three
+independent cold phone visits and fail with a nonzero exit status if any budget
+is exceeded or a measurement is invalid. Chromium must be installed and on PATH
+as `chromium`, or selected with `CHROMIUM_PATH`. The command uses the installed
+Vite/tsx dependencies and takes about a minute. No extra browser packages,
+application backend, database, release hooks or notification jobs are started.
+
+This is a **release/CI-ready, opt-in check**, not a recurring performance gate.
+It is deliberately **not wired into prebuild, deployment, workflows or CI**.
+The regular test suite exercises its deterministic regression fixtures, not
+the timed browser benchmark. Enabling a recurring benchmark is separate work.
+
+### Current measured baseline and limits
+
+The production client contains **863,833 B raw / 262,539 B gzip** initial
+JavaScript, matching the earlier V11 optimized build below. This task adds
+measurement safeguards and budgets, not another runtime optimization.
+The isolated Vite subprocess explicitly sets **`NODE_ENV=production`**, even
+when the parent runs under `NODE_ENV=test`. Vite preserves an explicitly set
+test environment during `vite build`; that bundles development React and
+invalidates production comparisons. An initial development-mode measurement
+was discarded, not used to raise the production limits.
+
+Chromium **155.0.8059.79**, three fresh contexts, fixed **15-second** foreground
+observation per navigation. The same **390×844 / DPR 3, 4× CPU, 150 ms latency,
+200,000 B/s shared origin download pacer** and isolated guest response described
+below are used. Only cold visits run in budget mode; the standalone measurement
+script still supports the three cold/warm scenarios.
+
+| Budget | Current measurement | Maximum |
+| --- | ---: | ---: |
+| Complete initial static JavaScript, raw | 863,833 B | 950,000 B |
+| Complete initial static JavaScript, gzip estimate | 262,539 B | 285,000 B |
+| Cold foreground transfer, all resources | 638,728 B | 750,000 B |
+| Cold foreground JavaScript | 262,868 B | 290,000 B |
+| Cold foreground images | 222,093 B | 240,000 B |
+| Cold foreground media, including cancelled ranges | 114,322 B | 180,000 B |
+
+The graph still contains one eager JS file, no static dependency edges, and 23
+dynamic page imports. The algorithm walks every transitive static import,
+deduplicates shared/cyclic dependencies, and counts them even if the entry
+shrinks. CSS and referenced assets are recorded; actual downloads, rather than
+references alone, count against the foreground budgets.
+
+Transfer caps use the **median of all three cold trials for each metric**:
+total transfers were **638,728 / 640,950 / 637,616 B**, including media ranges
+of **114,322 / 116,544 / 113,210 B**. Each trial must independently pass the
+measurement-validity checks. First contentful paints were **2,288 / 2,212 /
+2,256 ms**; splash mount-to-removal was **2,235 / 2,222 / 2,210 ms** (rounded).
+No JavaScript errors occurred. As in the historical constrained run, video did
+not reach `canplay` before the splash finished; the fallback remained available.
+These timings are observations, not new timing budgets.
+
+Static JS caps allow about 9–10% growth; total transfer allows about 17%, and
+images about 8%. Media gets extra headroom for chunk delivery/cancellation
+timing, but not enough for restoring the old large preload or leaving it
+downloading after unmount. Independent image/media caps prevent a smaller JS
+file from concealing a hidden logo or unnecessary video transfer.
+
+Fixed limits live in `script/mobile-startup-budgets.json`. They are **never
+automatically raised** by a passing or failing run. Investigate failures first;
+if an intentional product change needs a new baseline, review its complete
+static graph and three cold traces, then explicitly update the limits and this
+document together. Use the same Chromium version/profile when comparing runs.
+Do not shorten the splash to pass: its **2,000 ms visible period, 200 ms fade
+and 2,700 ms safety completion are unchanged**, with existing timer tests
+preserved. A render check also rejects a skipped or shortened splash.
+
+### Measurement safety, accounting and evidence
+
+- The benchmark serves static build files, returns `null` only for
+  `GET /api/auth/me`, rejects unknown APIs with 501 and rejects writes with 405.
+  Browser HTTP(S) requests outside that fixture origin and all WebSockets are
+  blocked. It never imports `server/index.ts` or uses real customer fixtures.
+- The shared response-body pacer includes MP4 ranges. Foreground CDP accounting
+  accumulates received bytes even without `loadingFinished`; completed
+  requests use Chrome's final encoded total. Response-header bytes are included
+  when reported, including for cancelled media. It does not substitute an
+  entire video's `Content-Length` for the bytes actually received.
+- A run cannot pass simply because something failed to load: missing guest
+  form/splash/logo/media, JS errors, cold cache hits, HTTP errors, incomplete
+  non-media requests, or changed observation/profile settings are rejected.
+  Video cancellation with `net::ERR_ABORTED` at splash unmount is expected and
+  its received bytes are still counted.
+- Service-worker fetch handling is bypassed. **Worker installation/background
+  traffic, external fonts and browser housekeeping are excluded** from the
+  foreground totals; these are not physical-device, signed-in, or production
+  latency measurements. The safe fixture screenshot confirmed the existing
+  portrait animation and branding; signed-in UI was not browser-verified.
+- The command writes fresh `graph.json`, `network.json` (all request records)
+  and `budget.json` under ignored `generated-artifacts/mobile-startup/`.
+  Old reports are cleared before starting so a failed run cannot leave an old
+  passing summary. The compact, tracked [baseline evidence](evidence/mobile-startup-budget.json)
+  preserves the graph, per-trial request bytes and results from this run.
+
+Verification: **14 focused tests passed** (eight budget tests plus six existing
+splash tests), the full TypeScript check passed, and `npm run perf:startup`
+passed all six limits. Negative fixtures prove rejection of an oversized
+statically imported dependency behind a tiny entry, extra hidden images,
+unfinished media ranges, excessive total transfer and invalid measurements.
+The production-environment regression test probes Vite's resolved production
+mode through the same subprocess launcher with a `NODE_ENV=test` parent.
+The full production benchmark also passed with that test-mode parent.
+The regular app workflow was never started; the temporary static-only preview
+workflow was removed after its phone screenshot.
+
+```sh
+# Standalone safe measurements, if separate reports are useful:
+NODE_ENV=production npx vite build --outDir generated-artifacts/startup-manual --manifest
+npx tsx script/measure-client-bundle.ts generated-artifacts/startup-manual
+node script/measure-mobile-startup.mjs generated-artifacts/startup-manual \
+  generated-artifacts/startup-manual-network.json 3 --cold-only
+
+# Fast deterministic checks; no browser or backend:
+NODE_ENV=test npx tsx --test test/mobile-startup-budget.test.ts test/splash-screen.test.ts
+```
+
 ## V11 startup pass — December 7, 2026
 
 This pass keeps the approved animation, not just its logo: all **121 frames**,
@@ -149,7 +268,7 @@ configuration. These commands do not run the full application backend or
 release/deployment scripts:
 
 ```sh
-npx vite build --outDir /tmp/startup-after --manifest
+NODE_ENV=production npx vite build --outDir /tmp/startup-after --manifest
 npx tsx script/measure-client-bundle.ts /tmp/startup-after
 node script/measure-mobile-startup.mjs /tmp/startup-after /tmp/after-startup.json 3
 NODE_OPTIONS=--experimental-vm-modules node script/validate-client-imports.mjs /tmp/startup-after
@@ -253,7 +372,7 @@ revisions. These commands compile only the client; they do not replace the full
 deployment gates.
 
 ```sh
-npx vite build --outDir /tmp/servicehub-client-measurement --manifest
+NODE_ENV=production npx vite build --outDir /tmp/servicehub-client-measurement --manifest
 npx tsx script/measure-client-bundle.ts /tmp/servicehub-client-measurement
 npx tsx --test --test-name-pattern='performance fixture' test/messages-admin-gating.test.ts
 npx tsx --test test/conversation-polling.test.ts

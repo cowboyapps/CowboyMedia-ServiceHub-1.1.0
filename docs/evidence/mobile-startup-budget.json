@@ -1,0 +1,101 @@
+{
+  "command": "NODE_ENV=test npm run perf:startup",
+  "buildNodeEnv": "production",
+  "note": "Compact baseline evidence: timings rounded to 0.1 ms; request byte counts are exact. Foreground only, excluding worker/background traffic and external fonts.",
+  "chromium": "Chrome/155.0.8059.79",
+  "schemaVersion": 1,
+  "fixture": "guest-v1",
+  "observationMs": 15000,
+  "profile": {
+    "viewport": "Chromium phone viewport 390x844, DPR 3, mobile layout emulation",
+    "downloadBytesPerSecond": 200000,
+    "uploadBytesPerSecond": 93750,
+    "latencyMs": 150,
+    "cpuSlowdown": 4
+  },
+  "initialStaticGraph": [
+    {
+      "key": "index.html",
+      "file": "assets/index-DXjWLAq0.js",
+      "imports": [],
+      "css": ["assets/index-BSu77I1H.css"],
+      "assets": [
+        "assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png",
+        "assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4"
+      ]
+    }
+  ],
+  "dynamicRoutes": 23,
+  "initialJavaScript": {
+    "files": ["assets/index-DXjWLAq0.js"],
+    "rawBytes": 863833,
+    "gzipBytes": 262539
+  },
+  "initialCss": [
+    {"file": "assets/index-BSu77I1H.css", "rawBytes": 234867, "gzipBytes": 37644}
+  ],
+  "runs": [
+    {
+      "trial": 1, "kind": "cold",
+      "splashAt": 2222.5, "splashRemovedAt": 4457.3, "authAt": 2451.5,
+      "videoReadyAt": null, "firstContentfulPaintMs": 2288,
+      "splashPresent": false, "errors": [],
+      "totalTransferBytes": 638728, "jsTransferBytes": 262868,
+      "imageTransferBytes": 222093, "mediaTransferBytes": 114322,
+      "requests": [
+        {"url": "/", "type": "Document", "encodedBytes": 1043, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/index-DXjWLAq0.js", "type": "Script", "encodedBytes": 262868, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/index-BSu77I1H.css", "type": "Stylesheet", "encodedBytes": 37965, "status": 200, "cached": false, "finished": true},
+        {"url": "/api/auth/me", "type": "Fetch", "encodedBytes": 202, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png", "type": "Image", "encodedBytes": 222093, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4", "type": "Media", "encodedBytes": 114322, "status": 206, "cached": false, "failed": true, "failure": "net::ERR_ABORTED", "cancelled": true},
+        {"url": "/favicon.png", "type": "Other", "encodedBytes": 235, "status": 200, "cached": false, "finished": true}
+      ]
+    },
+    {
+      "trial": 2, "kind": "cold",
+      "splashAt": 2158.8, "splashRemovedAt": 4380.4, "authAt": 2380.4,
+      "videoReadyAt": null, "firstContentfulPaintMs": 2212,
+      "splashPresent": false, "errors": [],
+      "totalTransferBytes": 640950, "jsTransferBytes": 262868,
+      "imageTransferBytes": 222093, "mediaTransferBytes": 116544,
+      "requests": [
+        {"url": "/", "type": "Document", "encodedBytes": 1043, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/index-DXjWLAq0.js", "type": "Script", "encodedBytes": 262868, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/index-BSu77I1H.css", "type": "Stylesheet", "encodedBytes": 37965, "status": 200, "cached": false, "finished": true},
+        {"url": "/api/auth/me", "type": "Fetch", "encodedBytes": 202, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png", "type": "Image", "encodedBytes": 222093, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4", "type": "Media", "encodedBytes": 116544, "status": 206, "cached": false, "failed": true, "failure": "net::ERR_ABORTED", "cancelled": true},
+        {"url": "/favicon.png", "type": "Other", "encodedBytes": 235, "status": 200, "cached": false, "finished": true}
+      ]
+    },
+    {
+      "trial": 3, "kind": "cold",
+      "splashAt": 2204.1, "splashRemovedAt": 4414.5, "authAt": 2427,
+      "videoReadyAt": null, "firstContentfulPaintMs": 2256,
+      "splashPresent": false, "errors": [],
+      "totalTransferBytes": 637616, "jsTransferBytes": 262868,
+      "imageTransferBytes": 222093, "mediaTransferBytes": 113210,
+      "requests": [
+        {"url": "/", "type": "Document", "encodedBytes": 1043, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/index-DXjWLAq0.js", "type": "Script", "encodedBytes": 262868, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/index-BSu77I1H.css", "type": "Stylesheet", "encodedBytes": 37965, "status": 200, "cached": false, "finished": true},
+        {"url": "/api/auth/me", "type": "Fetch", "encodedBytes": 202, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/cowboymedia_servicehub_dark_trimmed-5WjAvXP_.png", "type": "Image", "encodedBytes": 222093, "status": 200, "cached": false, "finished": true},
+        {"url": "/assets/ServiceHub_Loading_Screen_optimized-DowaXYaj.mp4", "type": "Media", "encodedBytes": 113210, "status": 206, "cached": false, "failed": true, "failure": "net::ERR_ABORTED", "cancelled": true},
+        {"url": "/favicon.png", "type": "Other", "encodedBytes": 235, "status": 200, "cached": false, "finished": true}
+      ]
+    }
+  ],
+  "budget": {
+    "passed": true,
+    "checks": [
+      {"metric": "initialJavaScriptRawBytes", "actual": 863833, "limit": 950000, "passed": true},
+      {"metric": "initialJavaScriptGzipBytes", "actual": 262539, "limit": 285000, "passed": true},
+      {"metric": "coldTotalTransferBytes", "actual": 638728, "limit": 750000, "passed": true},
+      {"metric": "coldJavaScriptTransferBytes", "actual": 262868, "limit": 290000, "passed": true},
+      {"metric": "coldImageTransferBytes", "actual": 222093, "limit": 240000, "passed": true},
+      {"metric": "coldMediaTransferBytes", "actual": 114322, "limit": 180000, "passed": true}
+    ]
+  }
+}

@@ -4,6 +4,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "perf:startup": "tsx script/check-mobile-startup.ts",
     "dev": "NODE_ENV=development tsx server/index.ts",
     "release:version": "tsx script/release-version.ts",
     "prebuild": "npm run lint && npm run check && npm run release:version-labels && NODE_ENV=test npm run db:migrate && NODE_ENV=test npm run db:check && NODE_ENV=test npm run db:check:columns && NODE_ENV=test npm test",

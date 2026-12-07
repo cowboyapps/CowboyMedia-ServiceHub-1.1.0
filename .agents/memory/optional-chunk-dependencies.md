@@ -42,3 +42,13 @@ fixture origin, including ranges. Count partial received bytes, not only finishe
 requests. State whether the reported trace includes service-worker background
 traffic; page-target traces alone do not. Keep API fixtures and physical-device
 claims clearly separate from the browser simulation.
+
+Pin `NODE_ENV=production` explicitly when invoking Vite for measurements.
+
+**Why:** Vite preserves an inherited `NODE_ENV=test` even during `vite build`.
+That selects development React and produced a false apparent startup-size
+regression; the build command's production label alone was misleading.
+
+**How to apply:** Isolated client benchmarks must override the parent test/CI
+environment for the build subprocess. Verify Vite's resolved `isProduction`,
+not just the CLI command or build mode, before calibrating limits.
