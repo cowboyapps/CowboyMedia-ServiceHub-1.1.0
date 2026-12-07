@@ -1,16 +1,16 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
-import { Activity, AlertTriangle, ArrowRight, Bell, Check, ChevronRight, Clock3, Gift, LifeBuoy, MessageSquare, Newspaper, RefreshCw, Ticket, X } from "lucide-react";
-import { format, formatDistanceToNow } from "date-fns";
+import { Activity, AlertTriangle, ArrowRight, Bell, ChevronRight, Clock3, Gift, LifeBuoy, MessageSquare, RefreshCw, Ticket, X } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 import type { Service, ServiceAlertWithServices, NewsStory, Ticket as TicketType, ServiceUpdate, Promotion, AlertUpdate } from "@shared/schema";
 import { useAuth } from "@/lib/auth";
 import { liveQueryOptions } from "@/lib/queryClient";
 import { dashboardHealth, dashboardDate } from "@/lib/dashboard-health";
-import { stripHtml } from "@/lib/rich-text";
 import { serviceStatusMeta, ticketStatusPill } from "@/lib/status-meta";
 import { QueryErrorState } from "@/components/query-error-state";
-import { IncidentInformation } from "@/components/incident-information";
+import { DashboardActivity } from "@/components/dashboard/dashboard-activity";
+import { DashboardIncident } from "@/components/dashboard/dashboard-incident";
 
 const PROMO_DISMISS_KEY = "promo-banner-dismissed-ids";
 const STATUS_MAX_AGE = 5 * 60_000;
@@ -20,14 +20,11 @@ function relative(value: Date | string | number | undefined | null) {
   const date = dashboardDate(value);
   return date ? formatDistanceToNow(date, { addSuffix: true }) : "Time unavailable";
 }
-function NewBadge() {
-  return <span className="rounded-full bg-status-busy px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white shrink-0">New to you</span>;
-}
 function Section({ title, icon: Icon, href, action = "View all", children, testId }: {
   title: string; icon: typeof Bell; href: string; action?: string; children: ReactNode; testId?: string;
 }) {
-  return <section className="af-card">
-    <div className="af-section-head"><h2 className="af-section-heading"><Icon size={15} aria-hidden="true" />{title}</h2><Link className="af-small-link" href={href} data-testid={testId}>{action}</Link></div>
+  return <section className="lf-services">
+    <div className="lf-section-heading"><h2 className="af-section-heading"><Icon size={15} aria-hidden="true" />{title}</h2><Link className="af-small-link" href={href} data-testid={testId}>{action}</Link></div>
     {children}
   </section>;
 }
@@ -39,16 +36,18 @@ function PromoOffers({ promotions }: { promotions: Promotion[] }) {
     try { const ids: unknown = JSON.parse(localStorage.getItem(PROMO_DISMISS_KEY) || "[]"); return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []; } catch { return []; }
   });
   const available = promotions.filter(p => !dismissed.includes(p.id));
-  return <Section title="Customer offers" icon={Gift} href="/promotions" action="See offers">
-    {available.length ? <div className="flex items-center">
-      <Link href="/promotions" className="af-row" data-testid="banner-promotion"><Gift size={16} className="text-primary shrink-0" /><span className="af-row-title">{available[0].title}<span className="af-row-meta">{available.length > 1 ? `${available.length} offers available · Terms apply` : "Customer offer · Terms apply"}</span></span><ChevronRight size={15} /></Link>
-      <button aria-label="Dismiss promotion banner" data-testid="button-dismiss-promo-banner" className="af-dismiss" onClick={() => {
+  return <section className="lf-offer" aria-label="Customer offers">
+    <span className="lf-offer-icon"><Gift size={17} aria-hidden="true" /></span>
+    <Link href="/promotions" className="lf-offer-copy" data-testid={available.length ? "banner-promotion" : undefined}>
+      <span>Customer offers</span><b>{available.length ? available[0].title : "Browse customer offers"}</b>
+      <small>{available.length > 1 ? `${available.length} offers available · Terms apply` : available.length ? "Customer offer · Terms apply" : "See available offers and their terms."}</small>
+    </Link>
+    {available.length > 0 && <button aria-label="Dismiss promotion banner" data-testid="button-dismiss-promo-banner" className="lf-dismiss" onClick={() => {
         const next = Array.from(new Set([...dismissed, ...promotions.map(p => p.id)])).filter(id => promotions.some(p => p.id === id));
         setDismissed(next);
         try { localStorage.setItem(PROMO_DISMISS_KEY, JSON.stringify(next)); } catch { /* Session dismissal still works without storage. */ }
-      }}><X size={16} /></button>
-    </div> : <Link href="/promotions" className="af-row"><span className="af-row-title">Browse customer offers<span className="af-row-meta">See available offers and their terms.</span></span><ChevronRight size={15} /></Link>}
-  </Section>;
+      }}><X size={16} /></button>}
+  </section>;
 }
 
 export default function Dashboard() {
@@ -110,9 +109,16 @@ export default function Dashboard() {
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const retryStatus = () => { void servicesQuery.refetch(); void alertsQuery.refetch(); };
+  const selectedUpdates = [...(updatesQuery.data ?? [])].sort((a, b) =>
+    Number(followedIds.has(b.serviceId)) - Number(followedIds.has(a.serviceId)) ||
+    (dashboardDate(b.createdAt)?.getTime() ?? 0) - (dashboardDate(a.createdAt)?.getTime() ?? 0)).slice(0, 3);
+  const recentNews = [...(newsQuery.data ?? [])].sort((a, b) =>
+    (dashboardDate(b.createdAt)?.getTime() ?? 0) - (dashboardDate(a.createdAt)?.getTime() ?? 0)).slice(0, 3);
 
-  return <div className="af-page" data-testid="dashboard-alert-first">
-    <div className="af-greeting"><div><div className="af-kicker">Your ServiceHub</div><h1 data-testid="text-dashboard-title">{greeting}{firstName ? `, ${firstName}` : ""}</h1><p>A quick look at your services</p></div></div>
+  return <div className="lf-page" data-testid="dashboard-alert-first">
+    <header className="lf-greeting"><div><div className="af-kicker">Your ServiceHub</div><h1 data-testid="text-dashboard-title">{greeting}{firstName ? `, ${firstName}` : ""}</h1><p>Your latest service information, in one place.</p></div>
+      {!uncertain && checkedAt > 0 && <span className="lf-checked"><Clock3 size={13} aria-hidden="true" />Checked {relative(checkedAt)}</span>}
+    </header>
 
     {loading ? <section className="af-incident af-uncertain" data-testid="skeleton-hero" aria-label="Checking service status"><div className="af-incident-head"><RefreshCw size={16} /><span className="af-state-title">Checking status</span></div><RowsLoading /><p className="af-content">Checking the latest service information.</p></section>
       : failed || stale ? <section className="af-incident af-uncertain" data-testid="hero-status-error">
@@ -120,21 +126,23 @@ export default function Dashboard() {
         <h2>We can’t confirm current service health</h2><p className="af-subtitle">{checkedAt > 0 ? `Last confirmed ${relative(checkedAt)}. ` : ""}This is not an all-clear.</p>
         {failed ? <QueryErrorState error={alertsQuery.isError ? alertsQuery.error : servicesQuery.error} onRetry={retryStatus} isRetrying={servicesQuery.isFetching || alertsQuery.isFetching} resourceName="service status" className="py-4" /> : <div className="af-actions"><button className="af-button" onClick={retryStatus} disabled={servicesQuery.isFetching || alertsQuery.isFetching}><RefreshCw size={15} />Refresh status</button></div>}
       </section>
-      : <section className={`af-incident ${health.mode === "healthy" ? "af-calm" : health.mode === "monitoring" ? "af-watch" : health.mode === "outage" ? "af-critical" : health.mode === "empty" ? "af-uncertain" : ""}`} aria-label="Service health">
-        <div className="af-incident-head"><span className="af-state-icon">{issue ? <AlertTriangle size={16} /> : health.mode === "healthy" ? <Check size={17} /> : <Activity size={16} />}</span><span className="af-state-title">{health.mode === "healthy" ? "Service health" : health.mode === "monitoring" ? "Monitoring after a fix" : health.mode === "outage" ? "Service outage" : health.mode === "empty" ? "No services available" : "Active service issue"}</span></div>
-        <Link href={href} className="af-hero-title" data-testid="hero-status"><h2>{issue ? primary?.title ?? "One or more services is affected" : health.mode === "monitoring" ? "Services are back; we’re keeping watch" : health.mode === "empty" ? "No services to display" : "Your services are running normally"}</h2></Link>
-        <p className="af-subtitle" data-testid={health.mode === "monitoring" ? "text-monitoring-note" : undefined}>{issue ? primary ? `${primary.status.replace(/_/g, " ")} · Reported ${relative(primary.createdAt)}` : "Check service details for current availability." : health.mode === "monitoring" ? `We’re monitoring: ${primary?.title}${health.monitoring.length > 1 ? ` (+${health.monitoring.length - 1} more)` : ""}` : health.mode === "empty" ? "Your available services will appear here." : `Checked ${relative(checkedAt)}`}</p>
-        {(issue || health.mode === "monitoring") && affectedNames.length > 0 && <div className="af-affected"><span className="af-affected-label">Affected {affectedNames.length === 1 ? "service" : "services"}</span>{affectedNames.map((name, i) => <span className="af-chip" key={`${name}-${i}`}>{name}</span>)}</div>}
-        {(issue || health.mode === "monitoring") && primary && <div className="af-update" data-testid="dashboard-latest-alert-update">
-          <div className="af-update-top"><strong>{alertUpdates.isError ? "Latest update unavailable" : alertUpdates.isLoading ? "Loading latest update…" : latestUpdate ? "Latest update" : "Original report"}</strong><time title={dashboardDate(latestUpdate?.createdAt ?? primary.createdAt)?.toLocaleString(undefined, { timeZoneName: "short" })} dateTime={dashboardDate(latestUpdate?.createdAt ?? primary.createdAt)?.toISOString()}>{relative(latestUpdate?.createdAt ?? primary.createdAt)} · {dashboardDate(latestUpdate?.createdAt ?? primary.createdAt)?.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}</time></div>
-          <p>{alertUpdates.isError ? "Open the alert for the full report and updates." : alertUpdates.isLoading ? "Checking for a newer update to this alert." : stripHtml(latestUpdate?.message ?? primary.description ?? "").slice(0, 240) || "Open the alert for details."}{!alertUpdates.isError && !alertUpdates.isLoading && stripHtml(latestUpdate?.message ?? primary.description ?? "").length > 240 ? "…" : ""}</p>
-        </div>}
-        {primary && !alertUpdates.isError && !alertUpdates.isLoading && <IncidentInformation alert={primary} latest={latestUpdate} />}
-        {primary && hasPermission("alerts.view") && hasPermission("alerts.manage") && <Link href={`/admin?tab=alerts&compose=update&alert=${encodeURIComponent(primary.id)}`} className="af-small-link" data-testid="link-dashboard-post-update">Post update</Link>}
-        <div className="af-actions"><Link href={actionHref} className="af-button" data-testid="link-dashboard-status-details">{canViewLatest ? "View latest update" : primary ? "View alert" : issue ? "View alerts" : "View service details"}<ArrowRight size={15} /></Link></div>
-        <span className="af-health-count" data-testid="text-active-alerts-count">{health.mode === "monitoring" ? "Monitoring" : `${health.problems.length} active ${health.problems.length === 1 ? "alert" : "alerts"}`}</span>
-      </section>}
-    <Link href="/alerts" className="af-row" data-testid="link-view-all-alerts"><span className="af-row-title">View all alerts<span className="af-row-meta">{followedIds.size ? "Your followed services are prioritized above. Browse incidents for every service." : "Includes service issues and alerts being monitored"}</span></span><ChevronRight size={16} /></Link>
+      : <DashboardIncident key={primary?.id ?? health.mode} health={health} affectedNames={affectedNames} latest={latestUpdate}
+          guidanceAvailable={!alertUpdates.isError && !alertUpdates.isLoading} href={href} actionHref={actionHref}
+          canViewLatest={canViewLatest} checkedAt={checkedAt} canPost={hasPermission("alerts.view") && hasPermission("alerts.manage")} />}
+    <Link href="/alerts" className="lf-all-alerts" data-testid="link-view-all-alerts">
+      <span>View all alerts<span className="lf-scope-note">{followedIds.size ? "Your followed services are prioritized. Browse incidents for every service." : "Includes service issues and alerts being monitored"}</span></span><ChevronRight size={16} />
+    </Link>
+
+    <DashboardActivity primary={primary} latest={latestUpdate}
+      incidentState={uncertain || !primary ? "hidden" : alertUpdates.isError ? "error" : alertUpdates.isLoading ? "loading" : "ready"}
+      updates={updatesQuery.isError ? [] : selectedUpdates} news={newsQuery.isError ? [] : recentNews}
+      services={services} unreadUpdates={unreadUpdates} unreadNews={unreadNews}
+      updatesFeedback={updatesQuery.isError
+        ? <QueryErrorState error={updatesQuery.error} onRetry={() => void updatesQuery.refetch()} isRetrying={updatesQuery.isFetching} resourceName="service updates" data-testid="error-dashboard-service-updates" className="py-4" />
+        : updatesQuery.isLoading ? <RowsLoading /> : null}
+      newsFeedback={newsQuery.isError
+        ? <QueryErrorState error={newsQuery.error} onRetry={() => void newsQuery.refetch()} isRetrying={newsQuery.isFetching} resourceName="news" data-testid="error-dashboard-news" className="py-4" />
+        : newsQuery.isLoading ? <RowsLoading /> : null} />
 
     <div className="af-dashboard-grid">
     <Section title="Your services" icon={Activity} href="/services" action="See all">
@@ -160,12 +168,6 @@ export default function Dashboard() {
       </>}
     </Section>
 
-    <Section title="Recent service updates" icon={Bell} href="/service-updates" testId="link-view-all-service-updates">
-      {updatesQuery.isLoading ? <RowsLoading /> : updatesQuery.isError ? <QueryErrorState error={updatesQuery.error} onRetry={() => void updatesQuery.refetch()} isRetrying={updatesQuery.isFetching} resourceName="service updates" data-testid="error-dashboard-service-updates" className="py-4" /> : !updatesQuery.data?.length ? <p className="af-content">No service updates yet</p> : [...updatesQuery.data].sort((a, b) => Number(followedIds.has(b.serviceId)) - Number(followedIds.has(a.serviceId))).slice(0, 3).map(update => <Link href={`/service-updates?highlight=${update.id}`} className="af-row" key={update.id} data-testid={`update-row-${update.id}`}><span className="af-dot info" /><span className="af-row-title">{update.title} {unreadUpdates.has(update.id) && <NewBadge />}<span className="af-row-meta">{serviceMap.get(update.serviceId) ?? "Service"} · {relative(update.createdAt)}</span><span className="af-update-excerpt line-clamp-2">{stripHtml(update.description ?? "")}</span></span><ChevronRight size={15} /></Link>)}
-    </Section>
-    <Section title="News" icon={Newspaper} href="/news" testId="link-view-all-news">
-      {newsQuery.isLoading ? <RowsLoading /> : newsQuery.isError ? <QueryErrorState error={newsQuery.error} onRetry={() => void newsQuery.refetch()} isRetrying={newsQuery.isFetching} resourceName="news" data-testid="error-dashboard-news" className="py-4" /> : !newsQuery.data?.length ? <p className="af-content">No news stories yet</p> : newsQuery.data.slice(0, 3).map(story => <Link href={`/news/${story.id}`} className="af-row" key={story.id} data-testid={`news-row-${story.id}`}><span className="af-row-title">{story.title} {unreadNews.has(story.id) && <NewBadge />}<span className="af-row-meta">{dashboardDate(story.createdAt) ? format(new Date(story.createdAt), "MMM d") : "Date unavailable"}</span><span className="af-update-excerpt line-clamp-2">{stripHtml(story.content)}</span></span><ChevronRight size={15} /></Link>)}
-    </Section>
     {promosQuery.isError ? <Section title="Customer offers" icon={Gift} href="/promotions" action="See offers"><QueryErrorState error={promosQuery.error} onRetry={() => void promosQuery.refetch()} isRetrying={promosQuery.isFetching} resourceName="offers" className="py-4" /></Section> : promosQuery.isLoading ? <Section title="Customer offers" icon={Gift} href="/promotions" action="See offers"><RowsLoading /></Section> : <PromoOffers promotions={promosQuery.data ?? []} />}
     </div>
     {!uncertain && checkedAt > 0 && <div className="af-footer"><Clock3 size={10} aria-hidden="true" />Status checked {relative(checkedAt)}</div>}

@@ -205,7 +205,7 @@ async function mountDashboard(table: RouteTable): Promise<MountResult> {
   };
 }
 
-test("followed services prioritize related multi-service incidents and service updates without hiding View all", async () => {
+test("followed services select related incidents while the activity feed stays chronological", async () => {
   const c = await mountDashboard({
     "/api/auth/me": { status: 200, body: { ...USER, subscribedServices: ["followed"] } },
     "/api/services": { status: 200, body: [service("followed", "degraded"), service("other", "outage")] },
@@ -222,7 +222,8 @@ test("followed services prioritize related multi-service incidents and service u
     await flushFrames();
     assert.match(c.container.querySelector('[data-testid="hero-status"]')!.textContent!, /Alert related/);
     assert.ok(c.container.textContent!.includes("Service other"), "all affected services of a relevant multi-service incident remain visible");
-    assert.ok(c.container.textContent!.indexOf("Followed information") < c.container.textContent!.indexOf("Unfollowed information"));
+    assert.ok(findByTestId(c.container, "update-row-followed-update"), "followed-service information is retained");
+    assert.ok(c.container.textContent!.indexOf("Unfollowed information") < c.container.textContent!.indexOf("Followed information"), "newer selected activity appears first");
     assert.ok(Array.from(c.container.querySelectorAll('a[href="/alerts"]')).some(link => link.textContent?.includes("View all")));
   } finally { c.cleanup(); }
 });
@@ -648,7 +649,100 @@ test("dashboard navigation keeps real customer destinations and service-update h
     assert.equal(findByTestId(c.container, "update-row-u1")?.getAttribute("href"), "/service-updates?highlight=u1");
     assert.equal(findByTestId(c.container, "news-row-n1")?.getAttribute("href"), "/news/n1");
     const sections = [...c.container.querySelectorAll(".af-section-heading")].map(el => el.textContent);
-    assert.deepEqual(sections, ["Your services", "Support", "Recent service updates", "News", "Customer offers"]);
+    assert.deepEqual(sections, ["Your services", "Support"]);
+    const stream = c.container.querySelector(".lf-stream")!;
+    assert.match(stream.textContent ?? "", /Latest activity/);
+    assert.ok(stream.compareDocumentPosition(c.container.querySelector(".af-dashboard-grid")!) & window.Node.DOCUMENT_POSITION_FOLLOWING,
+      "the activity feed appears before services and support");
+    assert.ok(c.container.querySelector('[aria-label="Customer offers"]'));
     assert.doesNotMatch(c.container.textContent ?? "", /SAMPLE DATA|Sam|SH-2048|preview/i);
+  } finally { c.cleanup(); }
+});
+
+test("Latest first merges real content by time, preserves older activity, and never marks excerpts read", async () => {
+  const now = Date.now();
+  const writes: string[] = [];
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    if (init?.method && init.method !== "GET") writes.push(String(input));
+    return previousFetch(input as RequestInfo, init);
+  }) as typeof fetch;
+  const c = await mountDashboard({
+    "/api/services": { status: 200, body: [service("s1", "operational")] },
+    "/api/alerts": { status: 200, body: [alert("a1", "warning")] },
+    "/api/alerts/a1/updates": { status: 200, body: [
+      { id: "latest", alertId: "a1", message: "<p>Newest incident message</p>", createdAt: new Date(now).toISOString() },
+    ] },
+    "/api/service-updates": { status: 200, body: [1, 3, 5].map(minutes => ({
+      id: `u${minutes}`, title: `Service notice ${minutes}`, description: "<p>A service notice</p>", serviceId: "s1",
+      createdAt: new Date(now - minutes * 60_000).toISOString(),
+    })) },
+    "/api/news": { status: 200, body: [2, 4, 6].map(minutes => ({
+      id: `n${minutes}`, title: `Company news ${minutes}`, content: "<p>News content</p>",
+      createdAt: new Date(now - minutes * 60_000).toISOString(),
+    })) },
+  });
+  try {
+    await flushFrames();
+    const stream = c.container.querySelector(".lf-stream")!;
+    assert.deepEqual([...stream.querySelectorAll(".lf-event")].map(row => row.getAttribute("data-testid")),
+      ["dashboard-latest-alert-update", "update-row-u1", "news-row-n2", "update-row-u3", "news-row-n4", "update-row-u5", "news-row-n6"]);
+    const older = stream.querySelector("details")!;
+    assert.equal(older.open, false);
+    assert.equal(older.querySelectorAll(".lf-event").length, 3);
+    act(() => older.querySelector("summary")!.click());
+    assert.equal(older.open, true);
+    assert.equal(stream.querySelectorAll(".lf-event-incident").length, 1, "latest incident is not duplicated in the feed");
+    assert.doesNotMatch(stream.textContent ?? "", /<p>/);
+    assert.deepEqual(writes, [], "viewing dashboard excerpts must not mark content read");
+  } finally { c.cleanup(); globalThis.fetch = previousFetch; }
+});
+
+test("required guidance stays visible above a collapsed incident explanation and old guidance is superseded", async () => {
+  const c = await mountDashboard({
+    "/api/services": { status: 200, body: [service("s1", "degraded")] },
+    "/api/alerts": { status: 200, body: [{
+      ...alert("guided", "warning"), customerSummary: "Old explanation", customerAction: "none",
+      customerActionDetail: "Old instructions",
+    }] },
+    "/api/alerts/guided/updates": { status: 200, body: [{
+      id: "new-guidance", alertId: "guided", message: "Current incident message", createdAt: new Date().toISOString(),
+      customerSummary: "The current explanation", customerAction: "required", customerActionDetail: "Refresh your channel guide.",
+      nextUpdateAt: new Date(Date.now() - 60_000).toISOString(),
+    }] },
+  });
+  try {
+    await flushFrames();
+    const hero = findByTestId(c.container, "hero-status")!.closest("section")!;
+    const quickFacts = hero.querySelector(".lf-incident-quickfacts")!;
+    assert.match(quickFacts.textContent ?? "", /Refresh your channel guide/);
+    assert.match(quickFacts.textContent ?? "", /estimate elapsed/);
+    assert.doesNotMatch(hero.textContent ?? "", /Old explanation|Old instructions|No action needed/);
+    const disclosure = hero.querySelector<HTMLButtonElement>(".lf-disclosure")!;
+    const details = hero.querySelector<HTMLElement>(".lf-incident-detail")!;
+    assert.equal(disclosure.getAttribute("aria-expanded"), "false");
+    assert.equal(details.hidden, true);
+    act(() => disclosure.click());
+    assert.equal(disclosure.getAttribute("aria-expanded"), "true");
+    assert.equal(details.hidden, false);
+    assert.match(details.textContent ?? "", /The current explanation/);
+    assert.equal(findByTestId(c.container, "link-dashboard-post-update"), null);
+  } finally { c.cleanup(); }
+});
+
+test("activity errors do not hide successful categories or invent a latest update", async () => {
+  const c = await mountDashboard({
+    "/api/services": { status: 200, body: [service("s1", "operational")] },
+    "/api/alerts": { status: 200, body: [alert("read-failed", "warning")] },
+    "/api/alerts/read-failed/updates": { status: 500, body: { message: "Unavailable" } },
+    "/api/service-updates": { status: 500, body: { message: "Unavailable" } },
+    "/api/news": { status: 200, body: [{ id: "available", title: "Available news", content: "Still readable", createdAt: new Date().toISOString() }] },
+  });
+  try {
+    await waitForTestId(c.container, "error-dashboard-service-updates");
+    assert.ok(findByTestId(c.container, "news-row-available"));
+    assert.match(c.container.textContent ?? "", /Latest update unavailable/);
+    assert.equal(c.container.querySelectorAll(".lf-event-incident").length, 0);
+    assert.doesNotMatch(c.container.textContent ?? "", /No recent activity to display/);
   } finally { c.cleanup(); }
 });
