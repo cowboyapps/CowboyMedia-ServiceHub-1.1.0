@@ -28,6 +28,7 @@ function size(keys: Set<string>) {
   return { files, rawBytes, gzipBytes };
 }
 const initial = closure("index.html");
+const adminKey = Object.keys(manifest).find(key => manifest[key].file.split("/").pop()?.startsWith("admin-portal-"));
 const detail = manifest["src/pages/alert-detail.tsx"];
 const detailOnly = detail
   ? new Set([...closure("src/pages/alert-detail.tsx")].filter(key => !initial.has(key)))
@@ -37,5 +38,7 @@ console.log(JSON.stringify({
   // Alerts list deliberately stays eager: the customer's highest priority.
   dashboardToAlertsAdditionalJavaScript: 0,
   alertDetailAdditionalJavaScript: size(detailOnly),
+  adminAdditionalJavaScript: adminKey
+    ? size(new Set([...closure(adminKey)].filter(key => !initial.has(key)))) : null,
   dynamicRoutes: manifest["index.html"].dynamicImports?.length ?? 0,
 }, null, 2));

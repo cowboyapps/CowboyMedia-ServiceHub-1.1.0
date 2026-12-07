@@ -36,6 +36,7 @@ const { act } = React;
 const { createRoot } = await import("react-dom/client");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const AlertsPage = (await import("../client/src/pages/alerts-page")).default;
+const { AuthProvider } = await import("../client/src/lib/auth");
 const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
 setupComponentTestTeardown({ queryClient: client, window });
 
@@ -58,12 +59,14 @@ async function mount(alerts?: ReturnType<typeof alert>[]) {
   client.setQueryDefaults(["/api/alerts"], { queryFn: () => new Promise(() => {}) });
   if (alerts) client.setQueryData(["/api/alerts"], alerts);
   client.setQueryData(["/api/services"], [{ id: "service-1", name: "Streaming service" }]);
+  client.setQueryData(["/api/auth/me"], { id: "reader", role: "customer", subscribedServices: [] });
+  client.setQueryData(["/api/content-notifications/unread-references", "alerts"], ["monitoring"]);
   const container = window.document.createElement("div");
   window.document.body.append(container);
   const root = createRoot(container);
   await act(async () => {
     root.render(React.createElement(QueryClientProvider, { client },
-      React.createElement(AlertsPage)));
+      React.createElement(AuthProvider, null, React.createElement(AlertsPage))));
   });
   await flush();
   return {
@@ -96,7 +99,8 @@ test("listing retains actual statuses, services, detail links and read marking",
       assert.ok(row.querySelector('[data-testid="badge-alert-status-pill"]'));
     }
     assert.match(c.container.querySelector('[data-testid="tab-active-alerts"]')!.textContent!, /3/);
-    assert.ok(readRequests.some(body => JSON.parse(body).category === "alerts"));
+    assert.equal(readRequests.length, 0, "listing incidents does not mark unseen timeline updates read");
+    assert.match(c.container.querySelector('[data-testid="card-alert-monitoring"]')!.textContent!, /New to you/);
     selectResolved(c.container);
     await flush();
     const resolved = c.container.querySelector('[data-testid="card-alert-resolved-resolved"]')!;

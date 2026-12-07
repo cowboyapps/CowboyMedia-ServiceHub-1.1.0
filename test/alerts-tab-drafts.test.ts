@@ -1,6 +1,7 @@
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
+import { setupComponentTestTeardown } from "./helpers/component-test-teardown";
 
 // React render coverage for the AlertsTab "Suggested drafts" strip
 // (client/src/pages/admin-portal.tsx): pending monitor-generated drafts must
@@ -24,6 +25,7 @@ g.document = window.document;
 g.navigator = window.navigator;
 g.location = window.location;
 g.history = window.history;
+g.dispatchEvent = window.dispatchEvent.bind(window);
 g.addEventListener = window.addEventListener.bind(window);
 g.removeEventListener = window.removeEventListener.bind(window);
 g.getComputedStyle = window.getComputedStyle.bind(window);
@@ -82,6 +84,7 @@ type Root = import("react-dom/client").Root;
 const { QueryClientProvider } = await import("@tanstack/react-query");
 const { queryClient } = await import("../client/src/lib/queryClient");
 const { AlertsTab } = await import("../client/src/pages/admin-portal");
+setupComponentTestTeardown({ queryClient, window, collapseQueryGcTime: false });
 
 after(() => {
   try {
@@ -151,11 +154,12 @@ interface MountResult {
   cleanup: () => void;
 }
 
-async function mountAlertsTab(drafts: DraftRow[], opts: { canManage?: boolean } = {}): Promise<MountResult> {
+async function mountAlertsTab(drafts: DraftRow[], opts: { canManage?: boolean; alerts?: Record<string, unknown>[] } = {}): Promise<MountResult> {
+  window.history.replaceState(null, "", "/admin?tab=alerts");
   const container = window.document.createElement("div");
   window.document.body.appendChild(container);
 
-  queryClient.setQueryData(["/api/alerts"], []);
+  queryClient.setQueryData(["/api/alerts"], opts.alerts ?? []);
   queryClient.setQueryData(["/api/services"], SERVICES);
   queryClient.setQueryData(["/api/admin/alert-drafts?status=pending"], drafts);
 
@@ -245,6 +249,9 @@ test("clicking Review & publish pre-fills the create-alert dialog from the draft
     assert.ok(titleInput, "create-alert dialog opened");
     assert.equal(titleInput!.value, "API is experiencing an outage");
     // Description is a TipTap rich-text editor; assert the draft text landed in it.
+    for (let i = 0; i < 100 && !window.document.querySelector('[data-testid="input-alert-desc-content"]'); i++) {
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+    }
     const desc = window.document.querySelector('[data-testid="input-alert-desc-content"]') as HTMLElement | null;
     assert.ok(desc, "description editor rendered");
     assert.match(desc!.textContent ?? "", /Our monitoring detected a problem with API\./);
@@ -264,3 +271,79 @@ test("view-only admins (canManage=false) never see the drafts strip (acting requ
     c.cleanup();
   }
 });
+
+for (const kind of ["outage", "recovery"] as const) {
+  test(`cancelled incident guidance cannot leak into a different incident's ${kind} suggestion`, async () => {
+    const alerts = ["incident-a", "incident-b"].map(id => ({
+      id, title: id, description: "Isolated incident", severity: "warning",
+      status: "investigating", serviceIds: ["svc-1"], createdAt: new Date().toISOString(),
+    }));
+    const draft = outageDraft({ kind, relatedAlertId: kind === "recovery" ? "incident-b" : null });
+    const originalFetch = g.fetch;
+    const published: { url: string; body: FormData }[] = [];
+    g.fetch = (async (path: unknown, init?: RequestInit) => {
+      const url = String(path);
+      if (init?.method === "POST" && /^\/api\/admin\/alerts(?:\/[^/]+\/updates)?$/.test(url)) {
+        published.push({ url, body: init.body as FormData });
+        return jsonResponse({ id: "fixture-saved", publishing: { saved: true, notifications: "suppressed", warnings: [] } });
+      }
+      if (url === "/api/alerts") return jsonResponse(alerts);
+      if (url === "/api/services") return jsonResponse(SERVICES);
+      if (url.includes("alert-drafts")) return jsonResponse(init?.method ? { ...draft, status: "published" } : [draft]);
+      return jsonResponse([]);
+    }) as unknown as typeof fetch;
+    w.fetch = g.fetch;
+    const c = await mountAlertsTab([draft], { alerts });
+    const fill = async (id: string, value: string) => {
+      await act(async () => {
+        const field = window.document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement;
+        const prototype = field.tagName === "TEXTAREA" ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(field, value);
+        field.dispatchEvent(new window.Event("input", { bubbles: true }));
+      });
+    };
+    try {
+      await act(async () => { byTestId(c.container, "button-post-update-incident-a")!.click(); });
+      await flushFrames();
+      await fill("incident-summary", "Only incident A's summary");
+      await act(async () => {
+        const action = window.document.getElementById("incident-action") as HTMLSelectElement;
+        action.value = "required";
+        action.dispatchEvent(new window.Event("change", { bubbles: true }));
+      });
+      await fill("incident-action-detail", "Only incident A's instructions");
+      await fill("incident-next-update", "2027-01-02T12:30");
+      assert.equal((window.document.getElementById("incident-summary") as HTMLInputElement).value, "Only incident A's summary");
+      const firstDialog = window.document.querySelector<HTMLElement>('[data-testid="dialog-post-alert-update"]')!;
+      await act(async () => {
+        Array.from(firstDialog.querySelectorAll("button")).find(button => button.textContent?.trim() === "Close")!.click();
+      });
+      await flushFrames();
+      await act(async () => {
+        byTestId(c.container, kind === "outage" ? "button-review-draft-d-out" : "button-draft-update-d-out")!.click();
+      });
+      await flushFrames();
+      for (const id of ["incident-summary", "incident-action-detail", "incident-next-update"]) {
+        assert.equal((window.document.getElementById(id) as HTMLInputElement).value, "", `${id} belongs only to the new composition`);
+      }
+      assert.equal((window.document.getElementById("incident-action") as HTMLSelectElement).value, "unspecified");
+      assert.equal(published.length, 0, "opening a suggestion never publishes");
+      if (kind === "recovery") {
+        await act(async () => { byTestId(window.document, "button-toggle-update-advanced")!.click(); });
+        await flushFrames();
+      }
+      await act(async () => { byTestId(window.document, kind === "outage" ? "switch-alert-silent" : "switch-update-silent")!.click(); });
+      await flushFrames();
+      await act(async () => { byTestId(window.document, kind === "outage" ? "button-submit-alert" : "button-submit-update")!.click(); });
+      await flushFrames();
+      assert.equal(published.length, 1);
+      assert.equal(published[0].url, kind === "outage" ? "/api/admin/alerts" : "/api/admin/alerts/incident-b/updates");
+      for (const key of ["customerSummary", "customerActionDetail", "nextUpdateAt"]) assert.equal(published[0].body.get(key), "", `${key} cannot publish incident A's guidance`);
+      assert.equal(published[0].body.get("customerAction"), "unspecified");
+    } finally {
+      c.cleanup();
+      g.fetch = originalFetch;
+      w.fetch = originalFetch;
+    }
+  });
+}

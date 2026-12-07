@@ -10,6 +10,7 @@ import { dashboardHealth, dashboardDate } from "@/lib/dashboard-health";
 import { stripHtml } from "@/lib/rich-text";
 import { serviceStatusMeta, ticketStatusPill } from "@/lib/status-meta";
 import { QueryErrorState } from "@/components/query-error-state";
+import { IncidentInformation } from "@/components/incident-information";
 
 const PROMO_DISMISS_KEY = "promo-banner-dismissed-ids";
 const STATUS_MAX_AGE = 5 * 60_000;
@@ -20,7 +21,7 @@ function relative(value: Date | string | number | undefined | null) {
   return date ? formatDistanceToNow(date, { addSuffix: true }) : "Time unavailable";
 }
 function NewBadge() {
-  return <span className="rounded-full bg-status-busy px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white shrink-0">New</span>;
+  return <span className="rounded-full bg-status-busy px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white shrink-0">New to you</span>;
 }
 function Section({ title, icon: Icon, href, action = "View all", children, testId }: {
   title: string; icon: typeof Bell; href: string; action?: string; children: ReactNode; testId?: string;
@@ -51,7 +52,7 @@ function PromoOffers({ promotions }: { promotions: Promotion[] }) {
 }
 
 export default function Dashboard() {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   // Finite freshness and a single, foreground-only backup poll for health.
   // Existing live-sync invalidations still provide immediate updates.
   const servicesQuery = useQuery<Service[]>({ queryKey: ["/api/services"], ...liveQueryOptions, refetchInterval: 60_000 });
@@ -78,7 +79,10 @@ export default function Dashboard() {
   const subscribed = services.filter(service => user?.subscribedServices?.includes(service.id));
   // Preserve the existing service/subscription fallback and global alerts scope.
   const displayServices = subscribed.length ? subscribed : services;
-  const health = dashboardHealth(displayServices, alertsQuery.data ?? []);
+  const followedIds = new Set(subscribed.map(service => service.id));
+  const allAlerts = alertsQuery.data ?? [];
+  const relevantAlerts = followedIds.size ? allAlerts.filter(alert => alert.serviceIds.some(id => followedIds.has(id))) : allAlerts;
+  const health = dashboardHealth(displayServices, relevantAlerts);
   const primary = health.primary;
   const alertUpdates = useQuery<AlertUpdate[]>({
     queryKey: ["/api/alerts", primary?.id, "updates"],
@@ -120,16 +124,17 @@ export default function Dashboard() {
         <div className="af-incident-head"><span className="af-state-icon">{issue ? <AlertTriangle size={16} /> : health.mode === "healthy" ? <Check size={17} /> : <Activity size={16} />}</span><span className="af-state-title">{health.mode === "healthy" ? "Service health" : health.mode === "monitoring" ? "Monitoring after a fix" : health.mode === "outage" ? "Service outage" : health.mode === "empty" ? "No services available" : "Active service issue"}</span></div>
         <Link href={href} className="af-hero-title" data-testid="hero-status"><h2>{issue ? primary?.title ?? "One or more services is affected" : health.mode === "monitoring" ? "Services are back; we’re keeping watch" : health.mode === "empty" ? "No services to display" : "Your services are running normally"}</h2></Link>
         <p className="af-subtitle" data-testid={health.mode === "monitoring" ? "text-monitoring-note" : undefined}>{issue ? primary ? `${primary.status.replace(/_/g, " ")} · Reported ${relative(primary.createdAt)}` : "Check service details for current availability." : health.mode === "monitoring" ? `We’re monitoring: ${primary?.title}${health.monitoring.length > 1 ? ` (+${health.monitoring.length - 1} more)` : ""}` : health.mode === "empty" ? "Your available services will appear here." : `Checked ${relative(checkedAt)}`}</p>
-        {issue && affectedNames.length > 0 && <div className="af-affected"><span className="af-affected-label">Affected {affectedNames.length === 1 ? "service" : "services"}</span>{affectedNames.map((name, i) => <span className="af-chip" key={`${name}-${i}`}>{name}</span>)}</div>}
-        {issue && primary && <div className="af-update" data-testid="dashboard-latest-alert-update">
-          <div className="af-update-top"><strong>{alertUpdates.isError ? "Latest update unavailable" : alertUpdates.isLoading ? "Loading latest update…" : latestUpdate ? "Latest update" : "Original report"}</strong><time dateTime={dashboardDate(latestUpdate?.createdAt ?? primary.createdAt)?.toISOString()}>{relative(latestUpdate?.createdAt ?? primary.createdAt)}</time></div>
+        {(issue || health.mode === "monitoring") && affectedNames.length > 0 && <div className="af-affected"><span className="af-affected-label">Affected {affectedNames.length === 1 ? "service" : "services"}</span>{affectedNames.map((name, i) => <span className="af-chip" key={`${name}-${i}`}>{name}</span>)}</div>}
+        {(issue || health.mode === "monitoring") && primary && <div className="af-update" data-testid="dashboard-latest-alert-update">
+          <div className="af-update-top"><strong>{alertUpdates.isError ? "Latest update unavailable" : alertUpdates.isLoading ? "Loading latest update…" : latestUpdate ? "Latest update" : "Original report"}</strong><time title={dashboardDate(latestUpdate?.createdAt ?? primary.createdAt)?.toLocaleString(undefined, { timeZoneName: "short" })} dateTime={dashboardDate(latestUpdate?.createdAt ?? primary.createdAt)?.toISOString()}>{relative(latestUpdate?.createdAt ?? primary.createdAt)} · {dashboardDate(latestUpdate?.createdAt ?? primary.createdAt)?.toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" })}</time></div>
           <p>{alertUpdates.isError ? "Open the alert for the full report and updates." : alertUpdates.isLoading ? "Checking for a newer update to this alert." : stripHtml(latestUpdate?.message ?? primary.description ?? "").slice(0, 240) || "Open the alert for details."}{!alertUpdates.isError && !alertUpdates.isLoading && stripHtml(latestUpdate?.message ?? primary.description ?? "").length > 240 ? "…" : ""}</p>
         </div>}
-        {primary && <p className="af-content" data-testid="text-dashboard-alert-guidance">We’re aware of this issue. Please check the latest update before opening a ticket about it.</p>}
+        {primary && !alertUpdates.isError && !alertUpdates.isLoading && <IncidentInformation alert={primary} latest={latestUpdate} />}
+        {primary && hasPermission("alerts.view") && hasPermission("alerts.manage") && <Link href={`/admin?tab=alerts&compose=update&alert=${encodeURIComponent(primary.id)}`} className="af-small-link" data-testid="link-dashboard-post-update">Post update</Link>}
         <div className="af-actions"><Link href={actionHref} className="af-button" data-testid="link-dashboard-status-details">{canViewLatest ? "View latest update" : primary ? "View alert" : issue ? "View alerts" : "View service details"}<ArrowRight size={15} /></Link></div>
         <span className="af-health-count" data-testid="text-active-alerts-count">{health.mode === "monitoring" ? "Monitoring" : `${health.problems.length} active ${health.problems.length === 1 ? "alert" : "alerts"}`}</span>
       </section>}
-    {!uncertain && health.active.length > 1 && <Link href="/alerts" className="af-row" data-testid="link-view-all-alerts"><span className="af-row-title">View all {health.active.length} active alerts<span className="af-row-meta">Includes service issues and alerts being monitored</span></span><ChevronRight size={16} /></Link>}
+    <Link href="/alerts" className="af-row" data-testid="link-view-all-alerts"><span className="af-row-title">View all alerts<span className="af-row-meta">{followedIds.size ? "Your followed services are prioritized above. Browse incidents for every service." : "Includes service issues and alerts being monitored"}</span></span><ChevronRight size={16} /></Link>
 
     <div className="af-dashboard-grid">
     <Section title="Your services" icon={Activity} href="/services" action="See all">
@@ -156,7 +161,7 @@ export default function Dashboard() {
     </Section>
 
     <Section title="Recent service updates" icon={Bell} href="/service-updates" testId="link-view-all-service-updates">
-      {updatesQuery.isLoading ? <RowsLoading /> : updatesQuery.isError ? <QueryErrorState error={updatesQuery.error} onRetry={() => void updatesQuery.refetch()} isRetrying={updatesQuery.isFetching} resourceName="service updates" data-testid="error-dashboard-service-updates" className="py-4" /> : !updatesQuery.data?.length ? <p className="af-content">No service updates yet</p> : updatesQuery.data.slice(0, 3).map(update => <Link href={`/service-updates?highlight=${update.id}`} className="af-row" key={update.id} data-testid={`update-row-${update.id}`}><span className="af-dot info" /><span className="af-row-title">{update.title} {unreadUpdates.has(update.id) && <NewBadge />}<span className="af-row-meta">{serviceMap.get(update.serviceId) ?? "Service"} · {relative(update.createdAt)}</span><span className="af-update-excerpt line-clamp-2">{stripHtml(update.description ?? "")}</span></span><ChevronRight size={15} /></Link>)}
+      {updatesQuery.isLoading ? <RowsLoading /> : updatesQuery.isError ? <QueryErrorState error={updatesQuery.error} onRetry={() => void updatesQuery.refetch()} isRetrying={updatesQuery.isFetching} resourceName="service updates" data-testid="error-dashboard-service-updates" className="py-4" /> : !updatesQuery.data?.length ? <p className="af-content">No service updates yet</p> : [...updatesQuery.data].sort((a, b) => Number(followedIds.has(b.serviceId)) - Number(followedIds.has(a.serviceId))).slice(0, 3).map(update => <Link href={`/service-updates?highlight=${update.id}`} className="af-row" key={update.id} data-testid={`update-row-${update.id}`}><span className="af-dot info" /><span className="af-row-title">{update.title} {unreadUpdates.has(update.id) && <NewBadge />}<span className="af-row-meta">{serviceMap.get(update.serviceId) ?? "Service"} · {relative(update.createdAt)}</span><span className="af-update-excerpt line-clamp-2">{stripHtml(update.description ?? "")}</span></span><ChevronRight size={15} /></Link>)}
     </Section>
     <Section title="News" icon={Newspaper} href="/news" testId="link-view-all-news">
       {newsQuery.isLoading ? <RowsLoading /> : newsQuery.isError ? <QueryErrorState error={newsQuery.error} onRetry={() => void newsQuery.refetch()} isRetrying={newsQuery.isFetching} resourceName="news" data-testid="error-dashboard-news" className="py-4" /> : !newsQuery.data?.length ? <p className="af-content">No news stories yet</p> : newsQuery.data.slice(0, 3).map(story => <Link href={`/news/${story.id}`} className="af-row" key={story.id} data-testid={`news-row-${story.id}`}><span className="af-row-title">{story.title} {unreadNews.has(story.id) && <NewBadge />}<span className="af-row-meta">{dashboardDate(story.createdAt) ? format(new Date(story.createdAt), "MMM d") : "Date unavailable"}</span><span className="af-update-excerpt line-clamp-2">{stripHtml(story.content)}</span></span><ChevronRight size={15} /></Link>)}

@@ -205,6 +205,43 @@ async function mountDashboard(table: RouteTable): Promise<MountResult> {
   };
 }
 
+test("followed services prioritize related multi-service incidents and service updates without hiding View all", async () => {
+  const c = await mountDashboard({
+    "/api/auth/me": { status: 200, body: { ...USER, subscribedServices: ["followed"] } },
+    "/api/services": { status: 200, body: [service("followed", "degraded"), service("other", "outage")] },
+    "/api/alerts": { status: 200, body: [
+      alert("unrelated", "critical", { status: "identified", serviceIds: ["other"] }),
+      alert("related", "warning", { status: "identified", serviceIds: ["other", "followed"] }),
+    ] },
+    "/api/service-updates": { status: 200, body: [
+      { id: "other-update", title: "Unfollowed information", description: "Other service", serviceId: "other", createdAt: new Date().toISOString() },
+      { id: "followed-update", title: "Followed information", description: "Followed service", serviceId: "followed", createdAt: new Date(Date.now() - 60_000).toISOString() },
+    ] },
+  });
+  try {
+    await flushFrames();
+    assert.match(c.container.querySelector('[data-testid="hero-status"]')!.textContent!, /Alert related/);
+    assert.ok(c.container.textContent!.includes("Service other"), "all affected services of a relevant multi-service incident remain visible");
+    assert.ok(c.container.textContent!.indexOf("Followed information") < c.container.textContent!.indexOf("Unfollowed information"));
+    assert.ok(Array.from(c.container.querySelectorAll('a[href="/alerts"]')).some(link => link.textContent?.includes("View all")));
+  } finally { c.cleanup(); }
+});
+
+test("empty, unavailable and stale subscription preferences fall back to all-service incident information", async () => {
+  for (const subscribedServices of [[], undefined, ["deleted-service"]]) {
+    const c = await mountDashboard({
+      "/api/auth/me": { status: 200, body: { ...USER, subscribedServices } },
+      "/api/services": { status: 200, body: [service("available", "outage")] },
+      "/api/alerts": { status: 200, body: [alert("visible", "critical", { status: "identified", serviceIds: ["available"] })] },
+    });
+    try {
+      await flushFrames();
+      assert.match(c.container.querySelector('[data-testid="hero-status"]')!.textContent!, /Alert visible/);
+      assert.ok(!c.container.querySelector('[data-testid="hero-status"]')!.textContent!.includes("running normally"));
+    } finally { c.cleanup(); }
+  }
+});
+
 test("unread support notifications link to tickets without adding a help action to the incident", async () => {
   const c = await mountDashboard({
     "/api/services": { status: 200, body: [service("s1", "operational")] },
@@ -507,7 +544,7 @@ test("the highest-priority incident wins over a newer warning and monitoring ale
   try {
     assert.equal(findByTestId(c.container, "hero-status")?.getAttribute("href"), "/alerts/urgent");
     assert.match(findByTestId(c.container, "text-active-alerts-count")?.textContent ?? "", /2 active alerts/);
-    assert.match(findByTestId(c.container, "link-view-all-alerts")?.textContent ?? "", /3 active alerts/);
+    assert.match(findByTestId(c.container, "link-view-all-alerts")?.textContent ?? "", /View all alerts/);
   } finally { c.cleanup(); }
 });
 
@@ -531,7 +568,7 @@ test("latest alert update uses real update data, not the original report or API 
     assert.equal(action.getAttribute("href"), "/alerts/live?latest=1");
     const hero = action.closest("section")!;
     assert.equal(hero.querySelector('a[href="/tickets"]'), null, "incident does not promote contacting support");
-    assert.match(hero.textContent ?? "", /We’re aware of this issue\. Please check the latest update before opening a ticket about it\./);
+    assert.match(hero.textContent ?? "", /No specific action has been provided/);
     assert.ok(findByTestId(c.container, "button-open-ticket"), "support remains available outside incident card");
   } finally { c.cleanup(); }
 });

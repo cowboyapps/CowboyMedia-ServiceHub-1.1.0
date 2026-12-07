@@ -138,6 +138,15 @@ export function isValidIdempotencyKey(raw: unknown): raw is string {
   return typeof raw === "string" && KEY_PATTERN.test(raw);
 }
 
+export async function getPublishingOutcome(userId: string, key: string) {
+  const result = await db.execute(sql`
+    SELECT state, status, body FROM idempotency_keys
+    WHERE scoped_key = ${`${userId}:publishing:${key}`} AND expires_at > ${Date.now()}
+  `);
+  const row = result.rows[0];
+  return row ? { state: row.state, status: row.status, body: row.body } : { state: "unknown" };
+}
+
 /**
  * Express middleware that makes the route it guards idempotent per session user.
  * Mount it AFTER auth (so `req.session.userId` is set) and BEFORE the rate
@@ -145,7 +154,7 @@ export function isValidIdempotencyKey(raw: unknown): raw is string {
  * The guarded handler must set `res.locals.whmcsWriteAttempted = true` right
  * before it hands the request to WHMCS, or its response won't be persisted.
  */
-export function createIdempotencyMiddleware(opts: { ttlMs?: number } = {}) {
+export function createIdempotencyMiddleware(opts: { ttlMs?: number; writeFlag?: string; scope?: string } = {}) {
   const ttlMs = opts.ttlMs ?? IDEMPOTENCY_TTL_MS;
   return (req: Request, res: Response, next: NextFunction): void => {
     const headerKey = req.get("Idempotency-Key");
@@ -154,7 +163,7 @@ export function createIdempotencyMiddleware(opts: { ttlMs?: number } = {}) {
       return;
     }
     const userId = req.session?.userId ?? "anon";
-    const scopedKey = `${userId}:${headerKey}`;
+    const scopedKey = `${userId}:${opts.scope ? `${opts.scope}:` : ""}${headerKey}`;
 
     // State shared between the async claim below and the response listeners.
     let claimed = false; // we only finalize a key WE actually claimed
@@ -170,7 +179,7 @@ export function createIdempotencyMiddleware(opts: { ttlMs?: number } = {}) {
       if (!claimed || settled) return Promise.resolve();
       settled = true;
       const p =
-        didCapture && res.locals.whmcsWriteAttempted === true
+        didCapture && res.locals[opts.writeFlag ?? "whmcsWriteAttempted"] === true
           ? completeIdempotent(scopedKey, res.statusCode, captured, ttlMs)
           : abandonIdempotent(scopedKey);
       return p.catch((err) => console.error("[idempotency] settle failed:", err));

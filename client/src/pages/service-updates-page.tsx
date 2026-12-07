@@ -178,18 +178,6 @@ export default function ServiceUpdatesPage() {
       .catch(() => {});
   }, []);
 
-  useEffect(() => {
-    markUpdatesRead();
-  }, [markUpdatesRead]);
-
-  useEffect(() => {
-    const onVisChange = () => {
-      if (document.visibilityState === "visible") markUpdatesRead();
-    };
-    document.addEventListener("visibilitychange", onVisChange);
-    return () => document.removeEventListener("visibilitychange", onVisChange);
-  }, [markUpdatesRead]);
-
   const { data: updates, isLoading, isError, error, refetch, isFetching } = useQuery<ServiceUpdate[]>({
     queryKey: highlightParam ? ["/api/service-updates", { highlight: highlightParam }] : ["/api/service-updates"],
     queryFn: async ({ signal }) => {
@@ -200,6 +188,9 @@ export default function ServiceUpdatesPage() {
     },
     enabled: !!user,
   });
+  useEffect(() => {
+    if (updates && !isError && !isLoading) markUpdatesRead();
+  }, [updates, isError, isLoading, markUpdatesRead]);
 
   const { data: services } = useQuery<Service[]>({
     queryKey: ["/api/services"],

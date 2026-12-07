@@ -7,6 +7,8 @@ export interface AdminPortalQuery {
   ticket: string | null;
   section: string | null;
   user: string | null;
+  alert: string | null;
+  compose: string | null;
 }
 
 const EMPTY: AdminPortalQuery = {
@@ -16,6 +18,8 @@ const EMPTY: AdminPortalQuery = {
   ticket: null,
   section: null,
   user: null,
+  alert: null,
+  compose: null,
 };
 
 export function parseAdminPortalQuery(search: string | null | undefined): AdminPortalQuery {
@@ -28,6 +32,8 @@ export function parseAdminPortalQuery(search: string | null | undefined): AdminP
     ticket: sp.get("ticket"),
     section: sp.get("section"),
     user: sp.get("user"),
+    alert: sp.get("alert"),
+    compose: sp.get("compose"),
   };
 }
 

@@ -251,7 +251,8 @@ export interface IStorage {
   createContentNotificationBulk(userIds: string[], category: string, message: string, referenceId?: string): Promise<void>;
   getUnreadContentNotificationCounts(userId: string): Promise<Record<string, number>>;
   getUnreadContentNotificationReferenceIds(userId: string, category: string): Promise<string[]>;
-  markContentNotificationsRead(userId: string, category: string): Promise<void>;
+  markContentNotificationsRead(userId: string, category: string, ids?: string[]): Promise<void>;
+  getUnreadContentEvents(userId: string, category: string): Promise<{ id: string; referenceId: string | null }[]>;
 
   getAllServiceUpdates(): Promise<ServiceUpdate[]>;
   createServiceUpdate(update: InsertServiceUpdate): Promise<ServiceUpdate>;
@@ -1082,6 +1083,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUnreadContentNotificationReferenceIds(userId: string, category: string): Promise<string[]> {
+    if (category === "alerts") {
+      return [...new Set((await this.getUnreadContentEvents(userId, category)).map(event => event.referenceId).filter((id): id is string => !!id))];
+    }
     const results = await db.select({ referenceId: contentNotifications.referenceId })
       .from(contentNotifications)
       .where(and(
@@ -1092,8 +1096,30 @@ export class DatabaseStorage implements IStorage {
     return results.map(r => r.referenceId).filter(Boolean) as string[];
   }
 
-  async markContentNotificationsRead(userId: string, category: string): Promise<void> {
-    await db.update(contentNotifications).set({ readAt: new Date() }).where(and(eq(contentNotifications.userId, userId), eq(contentNotifications.category, category), isNull(contentNotifications.readAt)));
+  async getUnreadContentEvents(userId: string, category: string) {
+    const content = await db.select({ id: contentNotifications.id, referenceId: contentNotifications.referenceId }).from(contentNotifications)
+      .where(and(eq(contentNotifications.userId, userId), eq(contentNotifications.category, category), isNull(contentNotifications.readAt)));
+    if (category !== "alerts") return content;
+    const bells = await db.select({ id: userNotifications.id, referenceId: userNotifications.referenceId }).from(userNotifications)
+      .where(and(eq(userNotifications.userId, userId), eq(userNotifications.type, "alert"), isNull(userNotifications.readAt), isNull(userNotifications.dismissedAt)));
+    // Snapshot IDs are opaque to clients. Prefixing bell IDs keeps both stores
+    // exact without confusing them with content-notification IDs.
+    return [...content, ...bells.map(event => ({ ...event, id: `bell:${event.id}` }))];
+  }
+
+  async markContentNotificationsRead(userId: string, category: string, ids?: string[]): Promise<void> {
+    if (ids && !ids.length) return;
+    if (category === "alerts" && ids) {
+      const contentIds = ids.filter(id => !id.startsWith("bell:"));
+      const bellIds = ids.filter(id => id.startsWith("bell:")).map(id => id.slice(5));
+      await db.transaction(async tx => {
+        const readAt = new Date();
+        if (contentIds.length) await tx.update(contentNotifications).set({ readAt }).where(and(eq(contentNotifications.userId, userId), eq(contentNotifications.category, category), isNull(contentNotifications.readAt), inArray(contentNotifications.id, contentIds)));
+        if (bellIds.length) await tx.update(userNotifications).set({ readAt }).where(and(eq(userNotifications.userId, userId), eq(userNotifications.type, "alert"), isNull(userNotifications.readAt), isNull(userNotifications.dismissedAt), inArray(userNotifications.id, bellIds)));
+      });
+      return;
+    }
+    await db.update(contentNotifications).set({ readAt: new Date() }).where(and(eq(contentNotifications.userId, userId), eq(contentNotifications.category, category), isNull(contentNotifications.readAt), ids ? inArray(contentNotifications.id, ids) : undefined));
   }
 
   async getAllServiceUpdates(): Promise<ServiceUpdate[]> {

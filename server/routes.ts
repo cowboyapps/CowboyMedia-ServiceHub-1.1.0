@@ -2,6 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { type Server, ServerResponse } from "http";
 import { storage } from "./storage";
 import { registerAlertRoutes } from "./alert-routes";
+import { markContentReadSnapshot } from "./content-read-snapshot";
 import { registerAlertDraftRoutes, onMonitorDownCreateDraft, onMonitorUpCreateRecoveryDraft, sweepAlertDrafts } from "./alert-drafts";
 import { canPostInternalNote, parseIsInternalFlag } from "./ticket-internal-notes";
 import { createTicketMessageDeleteHandler } from "./ticket-message-delete";
@@ -172,7 +173,7 @@ import {
   createWhmcsPasswordLimiter,
   bypassRateLimitForAdmins,
 } from "./rate-limits";
-import { createIdempotencyMiddleware } from "./idempotency";
+import { createIdempotencyMiddleware, getPublishingOutcome, isValidIdempotencyKey } from "./idempotency";
 import { logError } from "./error-log";
 import { createSearchHandler } from "./search";
 import { ChallengeStore } from "./totp";
@@ -3161,10 +3162,21 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
   // resolve / delete) live in server/alert-routes.ts so they can be mounted on a
   // bare Express app and tested over HTTP. Collaborators are injected so the
   // recompute + broadcast orchestration is exercised at the route boundary.
+  const publishingIdempotency = createIdempotencyMiddleware({ scope: "publishing", writeFlag: "publishingWriteAttempted" });
+  app.get("/api/admin/publishing/:key", requireAuth, async (req, res) => {
+    const key = getParam(req, "key");
+    if (!isValidIdempotencyKey(key)) return res.status(400).json({ message: "Invalid publishing reference" });
+    try { res.json(await getPublishingOutcome(req.session.userId!, key)); }
+    catch { res.status(503).json({ message: "Could not check the saved result. Do not repost yet." }); }
+  });
+  app.post("/api/admin/alerts", requirePermission("alerts.view", "alerts.manage"), publishingIdempotency);
+  app.post("/api/admin/alerts/:id/updates", requirePermission("alerts.view", "alerts.manage"), publishingIdempotency);
+  app.patch("/api/admin/alerts/:id/resolve", requirePermission("alerts.view", "alerts.manage"), publishingIdempotency);
   registerAlertRoutes(
     app,
     { requirePermission, upload },
     {
+      sanitizeRichText: sanitizeRichTextNoImg,
       storage,
       broadcast,
       saveUploadedFile,
@@ -3205,12 +3217,13 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
     }
   });
 
-  async function announceServiceUpdate(update: Awaited<ReturnType<typeof storage.createServiceUpdate>>, req: Request) {
+  async function announceServiceUpdate(update: Awaited<ReturnType<typeof storage.createServiceUpdate>>, req: Request, silent = false) {
       const { title, serviceId, description } = update;
       const service = await storage.getService(serviceId);
       const serviceName = service?.name || "Unknown Service";
-      logActivity("service_update", "service_update_created", { actorId: req.session.userId!, targetId: update.id, targetType: "service_update", summary: `Service update created: ${title} (${serviceName})`, details: JSON.stringify({ title, description, service: serviceName }) });
+      logActivity("service_update", "service_update_created", { actorId: req.session.userId!, targetId: update.id, targetType: "service_update", summary: `Service update created${silent ? " (silently)" : ""}: ${title} (${serviceName})`, details: JSON.stringify({ title, description, service: serviceName, silent }) });
       broadcast({ type: "new_service_update", update });
+      if (silent) return;
 
       const allUsers = await storage.getAllUsers();
       const subscribedCustomers = allUsers.filter(u => u.role === "customer" && u.subscribedServices?.includes(serviceId));
@@ -3300,7 +3313,8 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
   if (process.env.NODE_ENV !== "test") telegramImporter.start();
   httpServer.on("close", () => { void telegramImporter.stop(); });
 
-  app.post("/api/admin/service-updates", requirePermission("service_updates.view", "service_updates.manage"), async (req, res) => {
+  app.post("/api/admin/service-updates", requirePermission("service_updates.view", "service_updates.manage"), publishingIdempotency, async (req, res) => {
+    let saved: Awaited<ReturnType<typeof storage.createServiceUpdate>> | undefined;
     try {
       const parsed = insertServiceUpdateSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -3308,10 +3322,15 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
       }
       const { title, serviceId, matureContent } = parsed.data;
       const description = sanitizeRichTextNoImg(parsed.data.description);
+      if (!title.trim() || !stripHtmlPreserveBreaks(description).trim() || !await storage.getService(serviceId)) return res.status(400).json({ message: "A title, message and existing service are required" });
+      res.locals.publishingWriteAttempted = true;
       const update = await storage.createServiceUpdate({ title, description, serviceId, matureContent: matureContent ?? false });
-      await announceServiceUpdate(update, req);
-      res.json(update);
+      saved = update;
+      const silent = req.body.silent === true;
+      await announceServiceUpdate(update, req, silent);
+      res.json({ ...update, publishing: { saved: true, notifications: silent ? "suppressed" : "requested", warnings: [] } });
     } catch (e) {
+      if (saved) return res.json({ ...saved, publishing: { saved: true, notifications: "incomplete", warnings: ["Service update saved, but notification work was incomplete. Check logs; do not repost."] } });
       res.status(500).json({ message: getErrorMessage(e) });
     }
   });
@@ -4831,10 +4850,19 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
     }
   });
 
+  app.get("/api/content-notifications/unread-events/:category", requireAuth, async (req, res) => {
+    try { res.json(await storage.getUnreadContentEvents(req.session.userId!, getParam(req, "category"))); }
+    catch { res.status(500).json({ message: "Could not load unread state" }); }
+  });
+
   app.post("/api/content-notifications/mark-read", requireAuth, async (req, res) => {
     try {
-      const { category } = req.body;
+      const { category, notificationIds, referenceId, observedUpdateId } = req.body;
       if (!category) return res.status(400).json({ message: "Category is required" });
+      if (notificationIds !== undefined) {
+        const result = await markContentReadSnapshot(storage, req.session.userId!, { category, notificationIds, referenceId, observedUpdateId });
+        return res.status(result.status).json({ message: result.message });
+      }
       await storage.markContentNotificationsRead(req.session.userId!, category);
       const categoryToNotifTypes: Record<string, string[]> = {
         "alerts": ["alert"],

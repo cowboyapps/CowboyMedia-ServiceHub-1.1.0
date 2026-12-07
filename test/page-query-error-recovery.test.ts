@@ -106,6 +106,8 @@ function jsonResponse(body: unknown, status = 200) {
 
 const fetchStub = (async (url: unknown) => {
   const u = String(url);
+  if (u.includes("/api/content-notifications/unread-references")) return jsonResponse([]);
+  if (u.includes("/api/auth/me")) return jsonResponse({ id: "reader", role: "customer", subscribedServices: [] });
   if (u.includes("/api/alerts")) {
     if (fetchMode === "timeout") {
       // What getQueryFn throws once its abort deadline fires on a dead socket.
@@ -133,6 +135,7 @@ type Root = import("react-dom/client").Root;
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { getQueryFn, TimeoutError } = await import("../client/src/lib/queryClient");
 const AlertsPage = (await import("../client/src/pages/alerts-page")).default;
+const { AuthProvider } = await import("../client/src/lib/auth");
 
 after(() => {
   try {
@@ -188,7 +191,7 @@ async function mountAlertsPage(): Promise<MountResult> {
     React.createElement(
       QueryClientProvider,
       { client },
-      React.createElement(AlertsPage),
+      React.createElement(AuthProvider, null, React.createElement(AlertsPage)),
     );
 
   const root = createRoot(container);

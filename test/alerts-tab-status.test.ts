@@ -28,6 +28,7 @@ g.location = window.location;
 g.history = window.history;
 g.addEventListener = window.addEventListener.bind(window);
 g.removeEventListener = window.removeEventListener.bind(window);
+g.dispatchEvent = window.dispatchEvent.bind(window);
 g.getComputedStyle = window.getComputedStyle.bind(window);
 
 const BROWSER_GLOBALS = [
@@ -102,6 +103,7 @@ let capturedUpdatePost: CapturedPost | null = null;
 // The one-tap Resolve dialog PATCHes a separate endpoint; capture it too so we
 // can assert it notifies customers (does NOT go silent) by default.
 let capturedResolvePost: CapturedPost | null = null;
+let generalPosts: Record<string, unknown>[] = [];
 // Read through a function so control-flow analysis keeps the declared union type
 // after the test resets the module-level variable to null (the fetch closure
 // reassigns it out of band).
@@ -110,6 +112,10 @@ const getCapturedResolvePost = (): CapturedPost | null => capturedResolvePost;
 // GET refetches must resolve to an array — the tab maps over updates/alerts.
 g.fetch = (async (input: unknown, init?: { method?: string; body?: unknown }) => {
   const url = typeof input === "string" ? input : String(input);
+  if (url === "/api/admin/service-updates" && init?.method === "POST") {
+    generalPosts.push(JSON.parse(init.body as string));
+    return jsonResponse({ id: "fixture-general", publishing: { saved: true, notifications: "suppressed", warnings: [] } });
+  }
   const body = init?.body as FormData | undefined;
   const isFormData = !!body && typeof body.append === "function" && typeof body.get === "function";
   if (isFormData && /\/api\/admin\/alerts\/.+\/updates$/.test(url)) {
@@ -118,7 +124,7 @@ g.fetch = (async (input: unknown, init?: { method?: string; body?: unknown }) =>
   if (isFormData && /\/api\/admin\/alerts\/.+\/resolve$/.test(url)) {
     capturedResolvePost = { url, body: body! };
   }
-  return jsonResponse([]);
+  return jsonResponse(isFormData ? { id: "saved-fixture", publishing: { saved: true, notifications: "requested", warnings: [] } } : []);
 }) as unknown as typeof fetch;
 w.fetch = g.fetch;
 
@@ -130,7 +136,7 @@ const { createRoot } = await import("react-dom/client");
 type Root = import("react-dom/client").Root;
 const { QueryClientProvider } = await import("@tanstack/react-query");
 const { queryClient } = await import("../client/src/lib/queryClient");
-const { AlertsTab } = await import("../client/src/pages/admin-portal");
+const { AlertsTab, ServiceUpdatesTab } = await import("../client/src/pages/admin-portal");
 
 // One of the tests fires a real useMutation (POST) and unmounts; React Query's
 // mutation gc timer would otherwise pin the event loop until the watchdog kills
@@ -191,13 +197,15 @@ interface MountResult {
 
 async function mountAlertsTab(
   alerts: Record<string, unknown>[],
-  opts: { canManage?: boolean; updates?: Record<string, unknown[]> } = {},
+  opts: { canManage?: boolean; updates?: Record<string, unknown[]>; general?: boolean } = {},
 ): Promise<MountResult> {
+  window.history.replaceState(null, "", opts.general ? "/admin?tab=service-updates&compose=new" : "/admin?tab=alerts");
   const container = window.document.createElement("div");
   window.document.body.appendChild(container);
 
   queryClient.setQueryData(["/api/alerts"], alerts);
   queryClient.setQueryData(["/api/services"], SERVICES);
+  queryClient.setQueryData(["/api/service-updates"], []);
   queryClient.setQueryData(["/api/admin/alert-drafts?status=pending"], []);
   for (const a of alerts) {
     queryClient.setQueryData(["/api/alerts", a.id, "updates"], opts.updates?.[a.id as string] ?? []);
@@ -207,7 +215,7 @@ async function mountAlertsTab(
     React.createElement(
       QueryClientProvider,
       { client: queryClient },
-      React.createElement(AlertsTab, { canManage: opts.canManage ?? true }),
+      React.createElement(opts.general ? ServiceUpdatesTab : AlertsTab, { canManage: opts.canManage ?? true }),
     );
 
   const root = createRoot(container);
@@ -226,6 +234,43 @@ async function mountAlertsTab(
     },
   };
 }
+
+test("general-update deep link opens and silently publishes exactly once", async () => {
+  generalPosts = [];
+  const c = await mountAlertsTab([], { general: true });
+  try {
+    for (let i = 0; i < 30 && !window.document.querySelector('[data-testid="input-service-update-description-content"]'); i++) await flushFrames();
+    const dialog = window.document.querySelector<HTMLElement>('[data-testid="dialog-create-service-update"]')!;
+    assert.ok(dialog, "direct link opens the correct editor");
+    const select = dialog.querySelector<HTMLSelectElement>('[data-testid="select-service-update-service"]')!;
+    assert.equal(select.tagName, "SELECT", "native service choice avoids the Radix native-option deletion crash");
+    const title = dialog.querySelector<HTMLInputElement>('[data-testid="input-service-update-title"]')!;
+    await act(async () => {
+      select.value = "svc-1";
+      select.dispatchEvent(new window.Event("change", { bubbles: true }));
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value")!.set!.call(title, "Fixture maintenance information");
+      title.dispatchEvent(new window.Event("input", { bubbles: true }));
+      const editor = dialog.querySelector<HTMLElement>('[data-testid="input-service-update-description-content"]')!;
+      editor.innerHTML = "<p>Fixture information only, no service action requested.</p>";
+      editor.dispatchEvent(new window.InputEvent("input", { bubbles: true }));
+      dialog.querySelector<HTMLButtonElement>("#general-update-silent")!.click();
+    });
+    await flushFrames();
+    assert.match(dialog.textContent!, /Silent:.*No push, email, in-app, Discord or Telegram notifications are requested/);
+    await act(async () => {
+      const submit = dialog.querySelector<HTMLButtonElement>('[data-testid="button-submit-service-update"]')!;
+      submit.click();
+      submit.click();
+    });
+    await flushFrames();
+    assert.equal(generalPosts.length, 1, "double activation cannot produce a duplicate");
+    assert.equal(generalPosts[0].serviceId, "svc-1");
+    assert.equal(generalPosts[0].silent, true);
+    assert.equal(generalPosts[0].title, "Fixture maintenance information");
+    assert.match(window.document.body.textContent!, /Content saved/);
+    assert.equal(window.location.search.includes("compose"), false);
+  } finally { c.cleanup(); }
+});
 
 test("active alert shows colour-coded current status + inline status controls", async () => {
   const c = await mountAlertsTab([activeAlert()]);
@@ -267,6 +312,9 @@ test("clicking a status pill opens the streamlined update dialog preset to that 
     await flushFrames();
 
     // Streamlined dialog only needs status + message; advanced options hidden.
+    for (let i = 0; i < 100 && !window.document.querySelector('[data-testid="input-update-message-content"]'); i++) {
+      await act(async () => { await sleep(20); });
+    }
     assert.ok(window.document.querySelector('[data-testid="input-update-message-content"]'), "post-update dialog opened");
     assert.equal(window.document.querySelector('[data-testid="section-update-advanced"]'), null, "impact + notify options collapsed by default");
     const statusTrigger = window.document.querySelector('[data-testid="select-update-status"]') as HTMLElement | null;
@@ -299,11 +347,7 @@ test("toggling 'Impact & notification options' reveals the secondary controls", 
     // The silent switch lives in the MAIN dialog body (always visible), NOT
     // inside the advanced section — one toggle to change status silently.
     assert.ok(window.document.querySelector('[data-testid="switch-update-silent"]'), "silent switch rendered");
-    assert.equal(
-      advanced!.querySelector('[data-testid="switch-update-silent"]'),
-      null,
-      "silent switch is outside the advanced section",
-    );
+    assert.ok(advanced!.querySelector('[data-testid="switch-update-silent"]'), "silent switch is available inside advanced options");
   } finally {
     c.cleanup();
   }
@@ -385,15 +429,21 @@ test("silent status-only change: blank message + silent switch POSTs silent=true
     });
     await flushFrames();
 
-    // The silent switch lives in the MAIN dialog body (not the collapsed
-    // advanced section) so a status flip without notifications is one toggle.
+    // Notification controls remain available under advanced options.
+    await act(async () => { window.document.querySelector<HTMLElement>('[data-testid="button-toggle-update-advanced"]')!.click(); });
+    await flushFrames();
     const silentSwitch = window.document.querySelector('[data-testid="switch-update-silent"]') as HTMLElement | null;
-    assert.ok(silentSwitch, "silent switch is visible without opening advanced options");
-    assert.equal(window.document.querySelector('[data-testid="section-update-advanced"]'), null, "advanced options stay collapsed");
+    assert.ok(silentSwitch, "silent switch is available inside advanced options");
     await act(async () => {
       silentSwitch!.dispatchEvent(new window.MouseEvent("click", { bubbles: true }));
     });
     await flushFrames();
+
+    for (const id of ["switch-update-push", "switch-update-email"]) {
+      const channel = window.document.querySelector<HTMLButtonElement>(`[data-testid="${id}"]`)!;
+      assert.equal(channel.getAttribute("aria-checked"), "false", "silent posting shows channels effectively off");
+      assert.equal(channel.disabled, true, "silent posting prevents contradictory channel choices");
+    }
 
     // Submit with NO message — allowed only because the update is silent.
     await act(async () => {
@@ -424,9 +474,10 @@ test("silent severity change: pick a severity + silent switch POSTs severity wit
 
     // The severity select lives in the MAIN dialog body (not the collapsed
     // advanced section) so a severity correction is one or two taps.
+    await act(async () => { window.document.querySelector<HTMLElement>('[data-testid="button-toggle-update-advanced"]')!.click(); });
+    await flushFrames();
     const severityTrigger = window.document.querySelector('[data-testid="select-update-severity"]') as HTMLElement | null;
-    assert.ok(severityTrigger, "severity control visible without opening advanced options");
-    assert.equal(window.document.querySelector('[data-testid="section-update-advanced"]'), null, "advanced options stay collapsed");
+    assert.ok(severityTrigger, "severity control available inside advanced options");
     assert.match(severityTrigger!.textContent ?? "", /Keep current severity/, "defaults to keeping the current severity");
 
     // Drive the Radix Select: mouse-pointerType pointerdown opens it, then a

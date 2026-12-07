@@ -198,6 +198,59 @@ function routeHarness(
   return { app, recomputed, serviceUpdatedBroadcasts, otherBroadcasts, notifications };
 }
 
+test("customer explanation is validated before writing and persisted on the exact timeline event", async () => {
+  const writes: any[] = [];
+  const { app } = routeHarness({ createAlertUpdate: async (data: any) => { writes.push(data); return { id: "event", ...data }; } });
+  const invalid = await httpCall(app, "POST", "/api/admin/alerts/alert-1/updates", { status: "monitoring", message: "Observed", customerAction: "required" });
+  assert.equal(invalid.status, 400);
+  assert.equal(writes.length, 0);
+  const result = await httpCall(app, "POST", "/api/admin/alerts/alert-1/updates", {
+    status: "monitoring", message: "<p>Observed</p>", silent: true,
+    customerSummary: "Playback is being monitored", customerAction: "none", nextUpdateAt: "2026-12-10T12:00:00-05:00",
+  });
+  assert.equal(result.status, 200);
+  assert.equal(writes[0].customerSummary, "Playback is being monitored");
+  assert.equal(writes[0].nextUpdateAt.toISOString(), "2026-12-10T17:00:00.000Z");
+  assert.equal(result.body.publishing.notifications, "suppressed");
+});
+
+test("saved content remains a successful result when notification preparation fails", async () => {
+  let writes = 0;
+  const { app } = routeHarness({
+    createAlertUpdate: async () => { writes++; return { id: "saved-event" }; },
+    getAllUsers: async () => { throw new Error("notification storage unavailable"); },
+  });
+  const result = await httpCall(app, "POST", "/api/admin/alerts/alert-1/updates", { status: "monitoring", message: "Checking performance" });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.id, "saved-event");
+  assert.equal(result.body.publishing.saved, true);
+  assert.equal(result.body.publishing.notifications, "incomplete");
+  assert.match(result.body.publishing.warnings[0], /do not repost/i);
+  assert.equal(writes, 1);
+});
+
+test("known push failures are reported without hiding the saved incident", async () => {
+  const { app } = routeHarness({ getAllUsers: async () => [{ id: "subscriber", subscribedServices: ["s1"] }] }, {
+    depsOverrides: { customerWantsPush: () => true, sendPushToUser: async () => ({ status: "failed" }) },
+  });
+  const result = await httpCall(app, "POST", "/api/admin/alerts/alert-1/updates", { status: "monitoring", message: "Checking performance" });
+  assert.equal(result.status, 200);
+  assert.equal(result.body.publishing.notifications, "incomplete");
+  assert.match(result.body.publishing.warnings[0], /push requests failed/i);
+});
+
+test("an already-resolved incident cannot acquire a duplicate final entry", async () => {
+  let writes = 0;
+  const { app } = routeHarness({
+    getAlert: async () => ({ id: "a", status: "resolved", serviceIds: [] }),
+    createAlertUpdate: async () => { writes++; return {}; },
+    updateAlert: async () => { writes++; return {}; },
+  });
+  assert.equal((await httpCall(app, "PATCH", "/api/admin/alerts/a/resolve", {})).status, 409);
+  assert.equal((await httpCall(app, "POST", "/api/admin/alerts/a/updates", { status: "monitoring", message: "Again" })).status, 409);
+  assert.equal(writes, 0);
+});
+
 // Boot `app` on an ephemeral port, issue one request, return { status, body }.
 async function httpCall(
   app: express.Express,
@@ -1690,4 +1743,46 @@ test("route POST /api/admin/alerts/:id/updates normalizes legacy severity in ema
   }
   assert.ok(followerVars.length >= 1, "follower email fan-out fired for the impact change");
   assert.equal(followerVars[0].severity_label, "Critical", "follower email vars carry normalized label");
+});
+
+test("create with guidance → update → resolve preserves original and timeline guidance in storage", async () => {
+  const serviceId = await newService();
+  const { app, notifications } = routeHarness({
+    createAlert: storage.createAlert.bind(storage),
+    getAlert: storage.getAlert.bind(storage),
+    updateAlert: storage.updateAlert.bind(storage),
+    createAlertUpdate: storage.createAlertUpdate.bind(storage),
+    getService: storage.getService.bind(storage),
+  });
+  const created = await httpCall(app, "POST", "/api/admin/alerts", {
+    title: "Historical guidance fixture", description: "<p>Original report</p>",
+    serviceIds: [serviceId], silent: true, customerSummary: "Original customer explanation",
+    customerAction: "required", customerActionDetail: "Original authored instructions",
+    nextUpdateAt: "2027-01-02T12:00:00Z",
+  });
+  assert.equal(created.status, 200);
+  const id = created.body.id;
+  createdAlertIds.push(id);
+  const updated = await httpCall(app, "POST", `/api/admin/alerts/${id}/updates`, {
+    status: "monitoring", message: "Later report", silent: true,
+    customerSummary: "Later customer explanation", customerAction: "required",
+    customerActionDetail: "Later authored instructions", nextUpdateAt: "2027-02-02T12:00:00Z",
+  });
+  assert.equal(updated.status, 200);
+  const resolved = await httpCall(app, "PATCH", `/api/admin/alerts/${id}/resolve`, { message: "Resolved fixture", silent: true });
+  assert.equal(resolved.status, 200);
+  const original = await storage.getAlert(id);
+  assert.equal(original!.status, "resolved");
+  assert.equal(original!.customerSummary, "Original customer explanation");
+  assert.equal(original!.customerAction, "required");
+  assert.equal(original!.customerActionDetail, "Original authored instructions");
+  assert.equal(original!.nextUpdateAt!.toISOString(), "2027-01-02T12:00:00.000Z");
+  const history = await storage.getAlertUpdates(id);
+  assert.equal(history.length, 2);
+  const later = history.find(event => event.status === "monitoring")!;
+  assert.equal(later.customerSummary, "Later customer explanation");
+  assert.equal(later.customerActionDetail, "Later authored instructions");
+  assert.equal(later.nextUpdateAt!.toISOString(), "2027-02-02T12:00:00.000Z");
+  assert.equal(history.find(event => event.status === "resolved")!.customerSummary, null);
+  assert.ok(Object.values(notifications).every(count => count === 0), "lifecycle check requested no live deliveries");
 });

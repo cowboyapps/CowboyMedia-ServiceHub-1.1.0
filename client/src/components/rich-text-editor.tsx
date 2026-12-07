@@ -44,7 +44,7 @@ export function RichTextEditor({ value, onChange, placeholder, testIdPrefix = "r
 
   const editor = useEditor({
     extensions: [
-      StarterKit,
+      StarterKit.configure({ underline: false }),
       Underline,
       TextStyle,
       Color,
@@ -285,6 +285,7 @@ function ToolbarButton({ active, onClick, children, testId, title, disabled }: {
       className={`p-1.5 rounded transition-colors ${active ? "bg-accent text-accent-foreground" : "hover:bg-accent"} ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
       onClick={onClick}
       title={title}
+      aria-label={title}
       data-testid={testId}
       disabled={disabled}
     >

@@ -2,14 +2,14 @@ import { Component, lazy, Suspense, useState, type ComponentType, type ReactNode
 import { Skeleton } from "@/components/ui/skeleton";
 import { recoverPageImport } from "@/lib/page-load-recovery";
 
-class PageImportError extends Error {
+export class PageImportError extends Error {
   constructor(readonly originalError: unknown) {
     super("The page code could not be downloaded.");
     this.name = "PageImportError";
   }
 }
 
-class PageLoadBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
+export class PageLoadBoundary extends Component<{ children: ReactNode; onRetry: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
   componentDidCatch(error: Error) {

@@ -34,6 +34,7 @@ const { act } = React;
 const { createRoot } = await import("react-dom/client");
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const AlertDetail = (await import("../client/src/pages/alert-detail")).default;
+const { AuthProvider } = await import("../client/src/lib/auth");
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false, staleTime: Infinity } },
 });
@@ -51,7 +52,7 @@ async function flush() {
   await act(async () => { await new Promise((resolve) => setTimeout(resolve, 10)); });
 }
 
-async function mount(updates?: ReturnType<typeof update>[], options: { latest?: boolean; reduced?: boolean } = {}) {
+async function mount(updates?: ReturnType<typeof update>[], options: { latest?: boolean; reduced?: boolean; alert?: Record<string, unknown> } = {}) {
   window.history.replaceState(null, "", `/alerts/alert-1${options.latest ? "?latest=1" : ""}`);
   reducedMotion = options.reduced ?? false;
   scrolls.length = 0;
@@ -60,8 +61,11 @@ async function mount(updates?: ReturnType<typeof update>[], options: { latest?: 
     description: `<p>${"Long original alert. ".repeat(150)}</p>`,
     status: "investigating", severity: "warning", serviceIds: [],
     createdAt: "2026-11-10T09:00:00Z", resolvedAt: null, imageUrl: null,
+    ...options.alert,
   });
   queryClient.setQueryData(["/api/services"], []);
+  queryClient.setQueryData(["/api/auth/me"], { id: "reader", role: "customer" });
+  queryClient.setQueryData(["/api/content-notifications/unread-events", "alerts"], []);
   if (updates) queryClient.setQueryData(updatesKey, updates);
   // Keep the initial update request pending until the test supplies its data.
   queryClient.setQueryDefaults(updatesKey, { queryFn: () => new Promise(() => {}) });
@@ -69,7 +73,7 @@ async function mount(updates?: ReturnType<typeof update>[], options: { latest?: 
   window.document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () => {
-    root.render(React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(AlertDetail)));
+    root.render(React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(AuthProvider, null, React.createElement(AlertDetail))));
   });
   await flush();
   return {
@@ -80,6 +84,35 @@ async function mount(updates?: ReturnType<typeof update>[], options: { latest?: 
     cleanup: () => { act(() => root.unmount()); container.remove(); queryClient.clear(); },
   };
 }
+
+test("resolved current information suppresses instructions while original and timeline guidance remain readable as history", async () => {
+  const historical = {
+    ...newest, customerSummary: "Later summary", customerAction: "required",
+    customerActionDetail: "Later instructions", nextUpdateAt: "2027-02-01T12:00:00Z",
+  };
+  const resolution = { ...update("resolution", "2026-11-12T12:00:00Z"), status: "resolved", message: "<p>Issue resolved</p>" };
+  const c = await mount([historical, resolution], { alert: {
+    status: "resolved", customerSummary: "Original summary", customerAction: "required",
+    customerActionDetail: "Original instructions", nextUpdateAt: "2027-01-01T12:00:00Z",
+  } });
+  try {
+    const current = c.container.querySelector<HTMLElement>('[data-testid="alert-current-information"]')!;
+    assert.match(current.textContent!, /Issue resolved/);
+    assert.doesNotMatch(current.textContent!, /Original summary|Later summary|Original instructions|Later instructions|Next update estimated/);
+    assert.equal(current.querySelector('[data-testid="incident-information"] time'), null);
+    const original = c.container.querySelector<HTMLDetailsElement>("details.sh-v11-original-report")!;
+    act(() => { original.querySelector("summary")!.click(); });
+    const recordedOriginal = original.querySelector('[data-testid="historical-incident-information"]')!;
+    assert.match(recordedOriginal.textContent!, /Original summary/);
+    assert.match(recordedOriginal.textContent!, /Original instructions/);
+    assert.match(recordedOriginal.textContent!, /Historical.*not current instructions/);
+    assert.match(recordedOriginal.textContent!, /Recorded estimate/);
+    const recordedUpdate = c.row("newest")!.querySelector('[data-testid="historical-incident-information"]')!;
+    assert.match(recordedUpdate.textContent!, /Later summary/);
+    assert.match(recordedUpdate.textContent!, /Later instructions/);
+    assert.doesNotMatch(recordedUpdate.textContent!, /Original instructions/);
+  } finally { c.cleanup(); }
+});
 
 test("phone jump focuses the timestamp-latest update without changing timeline order", async () => {
   const c = await mount([older, newest, middle]);

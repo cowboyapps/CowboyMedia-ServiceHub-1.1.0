@@ -1,7 +1,13 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { TicketAutoCloseSettingsPanel } from "@/components/ticket-auto-close-settings";
+import { IncidentInformationFields, emptyIncidentFields, informationPayload } from "@/components/admin/incident-information-fields";
+import { PublishingPreview, PublishingOutcome } from "@/components/admin/publishing-preview";
+import { INCIDENT_STARTERS } from "@shared/incident-information";
+import { PostInformation } from "@/components/admin/post-information";
+import { AlertUpdatesList } from "@/components/admin/alert-updates-list";
+import { createAlertSchema, addUpdateSchema, ALERT_ACTIVE_STATUSES, ALERT_STATUS_LABELS, ALERT_SEVERITY_LABELS, ALERT_STATUS_COLORS } from "@/components/admin/alert-posting-contract";
+import { publishOnce, publishingFeedback, UncertainPublishingError, type PublishingResult } from "@/lib/publishing";
 import { PortalSurfaceContext } from "@/components/ui/portal-surface-context";
-import { TelegramImportPanel } from "@/components/admin/telegram-import-panel";
+import { LazyTelegramImportPanel as TelegramImportPanel, LazyAdminDashboard as AdminDashboard, LazyRichTextEditor as RichTextEditor, LazyImageCropDialog as ImageCropDialog, LazyBillingSummaryView as BillingSummaryView, LazyTicketAutoCloseSettings as TicketAutoCloseSettingsPanel } from "@/components/admin/lazy-tools";
 import { useQuery, useMutation, useInfiniteQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -30,8 +36,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Plus, Trash2, Edit, Users, Server, AlertTriangle, Newspaper, RotateCcw, Shield, ShieldCheck, ShieldOff, Mail, MailX, Send, Clock, Zap, FileText, RefreshCw, Bell, BellOff, MailOpen, Copy, Eye, EyeOff, RotateCw, MessageSquare, Crown, Tag, BellRing, Tags, LifeBuoy, ChevronDown, ChevronRight, ScrollText, Search, ArrowLeft, Globe, Activity, Circle, ExternalLink, Pause, Play, Megaphone, Check, Minus, BookOpen, Hash, LayoutDashboard, Bug, CheckCircle2, Rocket, Sparkles, CreditCard, Link2, Unlink, Smartphone, Wallet, TrendingUp, ServerCog, BadgePercent } from "lucide-react";
-import AdminDashboard from "./admin-dashboard";
-import { ImageCropDialog, type CropAspectKey } from "@/components/image-crop-dialog";
+import type { CropAspectKey } from "@/components/image-crop-dialog";
 import { format, formatDistanceToNow } from "date-fns";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useKeyboardInset } from "@/hooks/use-keyboard-inset";
@@ -41,14 +46,15 @@ import { LiveConnectionBanner } from "@/components/live-connection-banner";
 import { ClickableImage, ClickableVideo } from "@/components/image-lightbox";
 import { PollEditor, emptyPollDraft, isPollDraftValid, submitPollDraft } from "@/components/poll-composer";
 import { TemplateMessageEditor } from "@/components/template-message-editor";
-import { BillingSummaryView, type BillingSummary } from "@/components/billing-summary";
+import type { BillingSummary } from "@/components/billing-summary";
 import { WhmcsTicketList, WhmcsTicketThread, type WhmcsTicketsListData, type WhmcsTicketDetail, type WhmcsAttachment } from "@/components/whmcs-tickets";
 import { Download, ImagePlus, X as XIcon, Paperclip, GripVertical, Star, Package } from "lucide-react";
 import { KbArticlePickerDialog, type KbArticleRef } from "@/components/kb-article-picker-dialog";
 import type { User, Service, ServiceAlert, ServiceAlertWithServices, AlertUpdate, AlertDraft, NewsStory, QuickResponse, QuickResponseCategory, ReportRequest, ServiceUpdate, EmailTemplate, AdminRole, TicketCategory, Download as DownloadItem, UrlMonitor, MonitorIncident, Announcement, KbCategory, KbArticle, Promotion } from "@shared/schema";
 import { insertPromotionSchema } from "@shared/schema";
 import { slugify } from "@shared/kb";
-import { RichTextEditor, stripHtml, clearTiptapDraft } from "@/components/rich-text-editor";
+import { stripHtml } from "@/lib/rich-text";
+import { clearDraft as clearTiptapDraft } from "@/lib/tiptap-drafts";
 import { RichTextContent } from "@/components/rich-text-content";
 import { ANNOUNCEMENT_ROUTES, getAnnouncementRouteLabel } from "@shared/announcement-routes";
 import { APP_VERSION } from "@shared/version";
@@ -315,63 +321,6 @@ const createServiceSchema = z.object({
   discordWebhookUrl: z.string().trim().url("Must be a valid URL").or(z.literal("")).optional(),
   isDefault: z.boolean().default(false),
 });
-
-const createAlertSchema = z.object({
-  title: z.string().min(1, "Title is required"),
-  description: z.string().min(1, "Description is required").refine(
-    (val) => val.replace(/<[^>]*>/g, "").trim().length > 0,
-    "Description is required"
-  ),
-  severity: z.string().default("warning"),
-  status: z.string().default("investigating"),
-  serviceImpact: z.string().default("degraded"),
-  serviceIds: z.array(z.string()).min(1, "Select at least one service"),
-  sendPush: z.boolean().default(true),
-  sendEmail: z.boolean().default(true),
-  silent: z.boolean().default(false),
-});
-
-const addUpdateSchema = z.object({
-  // Message is required for customer-facing updates, but a SILENT update may be
-  // a pure status change (e.g. flip to Monitoring without notifying anyone) —
-  // in that case an empty message is allowed and a default status note is
-  // substituted at submit time.
-  message: z.string().default(""),
-  status: z.string().min(1, "Status is required"),
-  // "no_change" leaves the alert's severity as-is; info/warning/critical
-  // persist a new severity on the parent alert alongside the update.
-  severity: z.string().default("no_change"),
-  serviceImpact: z.string().default("no_change"),
-  sendPush: z.boolean().default(true),
-  sendEmail: z.boolean().default(true),
-  silent: z.boolean().default(false),
-}).superRefine((d, ctx) => {
-  if (!d.silent && d.message.replace(/<[^>]*>/g, "").trim().length === 0) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["message"], message: "Message is required (or enable 'Send silently' for a status-only change)" });
-  }
-});
-
-// Alert incident lifecycle. Active statuses progress investigating → identified
-// → monitoring; "resolved" is a terminal state reached via the dedicated Resolve
-// action (single obvious control), not this list.
-const ALERT_ACTIVE_STATUSES = ["investigating", "identified", "monitoring"] as const;
-const ALERT_STATUS_LABELS: Record<string, string> = {
-  investigating: "Investigating",
-  identified: "Identified",
-  monitoring: "Monitoring",
-  resolved: "Resolved",
-};
-const ALERT_SEVERITY_LABELS: Record<string, string> = {
-  info: "Info",
-  warning: "Warning",
-  critical: "Critical",
-};
-const ALERT_STATUS_COLORS: Record<string, string> = {
-  investigating: "bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20",
-  identified: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
-  monitoring: "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20",
-  resolved: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
-};
 
 const createNewsSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -1411,6 +1360,20 @@ function ServicesTab({ canManage = true }: { canManage?: boolean }) {
 
 export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
   const { toast } = useToast();
+  const search = useSearch();
+  const [, navigate] = useLocation();
+  const [incidentFields, setIncidentFields] = useState({ ...emptyIncidentFields });
+  const [publishingUncertain, setPublishingUncertain] = useState(false);
+  const [savedPublishing, setSavedPublishing] = useState<PublishingResult | null>(null);
+  const postingLock = useRef(false);
+  const handledEditor = useRef<string | null>(null);
+  const closeEditorLink = () => {
+    const query = new URLSearchParams(search);
+    if (query.has("compose")) {
+      query.delete("compose"); query.delete("alert");
+      navigate(`/admin?${query}`, { replace: true });
+    }
+  };
   const [dialogOpen, setDialogOpen] = useState(false);
   const [updateDialogOpen, setUpdateDialogOpen] = useState(false);
   const [selectedAlertId, setSelectedAlertId] = useState<string | null>(null);
@@ -1455,6 +1418,30 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
     queryKey: ["/api/services"],
   });
 
+  useEffect(() => {
+    const query = new URLSearchParams(search);
+    const compose = query.get("compose");
+    const alertId = query.get("alert");
+    const key = `${compose}:${alertId}`;
+    if (!compose) {
+      if (handledEditor.current) { setUpdateDialogOpen(false); setDialogOpen(false); }
+      handledEditor.current = null; return;
+    }
+    if (!canManage) { setUpdateDialogOpen(false); setDialogOpen(false); return; }
+    if (!alerts || handledEditor.current === key) return;
+    handledEditor.current = key;
+    setPublishingUncertain(false); setIncidentFields({ ...emptyIncidentFields });
+    if (compose === "new") { setDialogOpen(true); return; }
+    if (compose !== "update") return;
+    const alert = alerts.find(alert => alert.id === alertId && alert.status !== "resolved");
+    if (!alert) { toast({ title: "Alert unavailable", description: "Choose an active alert to post an update.", variant: "destructive" }); return; }
+    setSelectedAlertId(alert.id);
+    updateForm.reset({ message: "", status: alert.status, severity: "no_change", serviceImpact: "no_change", sendPush: true, sendEmail: true, silent: false });
+    setShowUpdateAdvanced(false); setUpdateDialogOpen(true);
+  // Forms and setters are stable; the URL is the source of navigation intent.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search, canManage, alerts]);
+
   const form = useForm({
     resolver: zodResolver(createAlertSchema),
     defaultValues: { title: "", description: "", severity: "warning", status: "investigating", serviceImpact: "degraded", serviceIds: [] as string[], sendPush: true, sendEmail: true, silent: false },
@@ -1473,11 +1460,11 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
         else formData.append(k, String(v));
       });
       if (alertImageFile) formData.append("image", alertImageFile);
-      const res = await uploadRequest("POST", "/api/admin/alerts", formData);
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to create alert");
-      return (await res.json()) as ServiceAlert;
+      Object.entries(informationPayload(incidentFields)).forEach(([k, v]) => formData.append(k, v));
+      return await publishOnce("POST", "/api/admin/alerts", formData, crypto.randomUUID());
     },
     onSuccess: (created, vars) => {
+      setSavedPublishing(created);
       queryClient.invalidateQueries({ queryKey: ["/api/alerts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/services"] });
       if (activeDraft && created?.id) {
@@ -1485,11 +1472,14 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
         setActiveDraft(null);
       }
       setDialogOpen(false);
+      closeEditorLink();
+      setIncidentFields({ ...emptyIncidentFields });
       form.reset();
       setAlertImageFile(null);
-      toast({ title: vars.silent ? "Alert created silently" : "Alert created", description: vars.silent ? "No notifications were sent." : undefined });
+      toast({ title: vars.silent ? "Alert created silently" : "Alert created", description: publishingFeedback(created, vars.silent) });
     },
-    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e: Error) => { setPublishingUncertain(e instanceof UncertainPublishingError); toast({ title: "Check publishing result", description: e.message, variant: "destructive" }); },
+    onSettled: () => { postingLock.current = false; },
   });
 
   const addUpdateMutation = useMutation({
@@ -1507,10 +1497,11 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
       const formData = new FormData();
       Object.entries(payload).forEach(([k, v]) => formData.append(k, String(v)));
       if (updateImageFile) formData.append("image", updateImageFile);
-      const res = await uploadRequest("POST", `/api/admin/alerts/${selectedAlertId}/updates`, formData);
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to post update");
+      Object.entries(informationPayload(incidentFields)).forEach(([k, v]) => formData.append(k, v));
+      return await publishOnce("POST", `/api/admin/alerts/${selectedAlertId}/updates`, formData, crypto.randomUUID());
     },
     onSuccess: (_data, vars) => {
+      setSavedPublishing(_data);
       queryClient.invalidateQueries({ queryKey: ["/api/alerts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/services"] });
       if (selectedAlertId) queryClient.invalidateQueries({ queryKey: ["/api/alerts", selectedAlertId, "updates"] });
@@ -1519,11 +1510,14 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
         setActiveDraft(null);
       }
       setUpdateDialogOpen(false);
+      closeEditorLink();
+      setIncidentFields({ ...emptyIncidentFields });
       updateForm.reset();
       setUpdateImageFile(null);
-      toast({ title: vars.silent ? "Update posted silently" : "Update posted", description: vars.silent ? "No notifications were sent." : undefined });
+      toast({ title: vars.silent ? "Update posted silently" : "Update posted", description: publishingFeedback(_data, vars.silent) });
     },
-    onError: (e: Error) => toast({ title: "Error", description: e.message, variant: "destructive" }),
+    onError: (e: Error) => { setPublishingUncertain(e instanceof UncertainPublishingError); toast({ title: "Check publishing result", description: e.message, variant: "destructive" }); },
+    onSettled: () => { postingLock.current = false; },
   });
 
   const editAlertMutation = useMutation({
@@ -1555,10 +1549,10 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
       if (message && stripHtml(message).trim()) formData.append("message", message);
       if (imageFile) formData.append("image", imageFile);
       if (silent) formData.append("silent", "true");
-      const res = await uploadRequest("PATCH", `/api/admin/alerts/${id}/resolve`, formData);
-      if (!res.ok) throw new Error((await res.json()).message || "Failed to resolve alert");
+      return await publishOnce("PATCH", `/api/admin/alerts/${id}/resolve`, formData, crypto.randomUUID());
     },
     onSuccess: (_data, vars) => {
+      setSavedPublishing(_data);
       queryClient.invalidateQueries({ queryKey: ["/api/alerts"] });
       queryClient.invalidateQueries({ queryKey: ["/api/services"] });
       if (activeDraft) {
@@ -1570,8 +1564,10 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
       setResolveMessage("");
       setResolveImageFile(null);
       setResolveSilent(false);
-      toast({ title: vars.silent ? "Alert resolved silently" : "Alert resolved", description: vars.silent ? "No notifications were sent." : undefined });
+      toast({ title: vars.silent ? "Alert resolved silently" : "Alert resolved", description: publishingFeedback(_data, vars.silent) });
     },
+    onError: (e: Error) => { setPublishingUncertain(e instanceof UncertainPublishingError); toast({ title: "Check publishing result", description: e.message, variant: "destructive" }); },
+    onSettled: () => { postingLock.current = false; },
   });
 
   const editUpdateMutation = useMutation({
@@ -1619,6 +1615,8 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
   });
 
   const openDraftReview = (draft: AlertDraft) => {
+    setIncidentFields({ ...emptyIncidentFields });
+    setPublishingUncertain(false);
     setActiveDraft(draft);
     form.reset({
       title: draft.suggestedTitle,
@@ -1636,6 +1634,8 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
 
   const openDraftUpdate = (draft: AlertDraft) => {
     if (!draft.relatedAlertId) return;
+    setIncidentFields({ ...emptyIncidentFields });
+    setPublishingUncertain(false);
     setActiveDraft(draft);
     setSelectedAlertId(draft.relatedAlertId);
     updateForm.reset({
@@ -1671,6 +1671,10 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
     setUpdateImageFile(null);
     setShowUpdateAdvanced(false);
     setUpdateDialogOpen(true);
+    setPublishingUncertain(false);
+    setIncidentFields({ ...emptyIncidentFields });
+    handledEditor.current = `update:${alertId}`;
+    navigate(`/admin?tab=alerts&compose=update&alert=${encodeURIComponent(alertId)}`);
   };
 
   const openDraftResolve = (draft: AlertDraft) => {
@@ -1770,16 +1774,17 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
           />
         </div>
       )}
+      <PublishingOutcome result={savedPublishing} />
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h3 className="font-semibold">Alerts ({alerts?.length || 0})</h3>
-        <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) { setAlertImageFile(null); setActiveDraft(null); } }}>
+        <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); setIncidentFields({ ...emptyIncidentFields }); if (!open) { closeEditorLink(); setAlertImageFile(null); setActiveDraft(null); } else { setPublishingUncertain(false); } }}>
           {canManage && <DialogTrigger asChild>
             <Button size="sm" data-testid="button-create-alert"><Plus className="w-4 h-4 mr-1" /> Create Alert</Button>
           </DialogTrigger>}
           <AlertEditorDialogContent data-testid="dialog-create-alert">
-            <DialogHeader><DialogTitle>Create Service Alert</DialogTitle></DialogHeader>
+            <DialogHeader><DialogTitle>Create Service Alert</DialogTitle><DialogDescription>Report a new incident. Review services, customer guidance and notification choices before publishing.</DialogDescription></DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit((d) => createMutation.mutate(d))} className="flex min-h-0 flex-1 flex-col gap-3">
+              <form onSubmit={form.handleSubmit((d) => { if (!postingLock.current && !publishingUncertain) { postingLock.current = true; createMutation.mutate(d); } })} className="flex min-h-0 flex-1 flex-col gap-3">
                 <AlertEditorScrollArea>
                 <FormField control={form.control} name="title" render={({ field }) => (
                   <FormItem><FormLabel>Title</FormLabel><FormControl><Input data-testid="input-alert-title" {...field} /></FormControl><FormMessage /></FormItem>
@@ -1854,13 +1859,13 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
                 <FormField control={form.control} name="sendPush" render={({ field }) => (
                   <FormItem className="flex items-center justify-between rounded-lg border p-3">
                     <FormLabel className="text-sm font-medium">Send Push Notification</FormLabel>
-                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} disabled={form.watch("silent")} data-testid="switch-alert-push" /></FormControl>
+                    <FormControl><Switch checked={field.value && !form.watch("silent")} onCheckedChange={field.onChange} disabled={form.watch("silent")} data-testid="switch-alert-push" /></FormControl>
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="sendEmail" render={({ field }) => (
                   <FormItem className="flex items-center justify-between rounded-lg border p-3">
                     <FormLabel className="text-sm font-medium">Send Email to Subscribers</FormLabel>
-                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} disabled={form.watch("silent")} data-testid="switch-alert-email" /></FormControl>
+                    <FormControl><Switch checked={field.value && !form.watch("silent")} onCheckedChange={field.onChange} disabled={form.watch("silent")} data-testid="switch-alert-email" /></FormControl>
                   </FormItem>
                 )} />
                 <FormField control={form.control} name="silent" render={({ field }) => (
@@ -1872,9 +1877,12 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
                     <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} data-testid="switch-alert-silent" /></FormControl>
                   </FormItem>
                 )} />
+                <IncidentInformationFields value={incidentFields} onChange={setIncidentFields} />
+                <PublishingPreview kind="New service alert" status={form.watch("status")} information={incidentFields} title={form.watch("title")} message={form.watch("description")} services={form.watch("serviceIds").map(id => serviceMap.get(id) ?? id)} silent={form.watch("silent")} sendPush={form.watch("sendPush")} sendEmail={form.watch("sendEmail")} attachment={alertImageFile?.name} />
+                {publishingUncertain && <p role="alert" className="text-sm text-destructive">Saved result uncertain. Check alert history before creating another post.</p>}
                 </AlertEditorScrollArea>
                 <AlertEditorActions>
-                <Button type="submit" className="w-full" disabled={createMutation.isPending} data-testid="button-submit-alert">
+                <Button type="submit" className="w-full" disabled={createMutation.isPending || publishingUncertain} data-testid="button-submit-alert">
                   {createMutation.isPending ? "Creating..." : form.watch("silent") ? "Create Silently" : "Create Alert"}
                 </Button>
                 </AlertEditorActions>
@@ -1884,11 +1892,14 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
         </Dialog>
       </div>
 
-      <Dialog open={updateDialogOpen} onOpenChange={(open) => { setUpdateDialogOpen(open); if (!open) { setUpdateImageFile(null); setActiveDraft(null); setShowUpdateAdvanced(false); } }}>
-        <AlertEditorDialogContent data-testid="dialog-post-alert-update">
-          <DialogHeader><DialogTitle>Post Update</DialogTitle></DialogHeader>
+      <Dialog open={updateDialogOpen} onOpenChange={(open) => { setUpdateDialogOpen(open); if (!open) { setIncidentFields({ ...emptyIncidentFields }); closeEditorLink(); setUpdateImageFile(null); setActiveDraft(null); setShowUpdateAdvanced(false); } }}>
+        <AlertEditorDialogContent data-testid="dialog-post-alert-update" onCloseAutoFocus={event => {
+          const button = document.querySelector<HTMLButtonElement>(`[data-testid="button-post-update-${selectedAlertId}"]`);
+          if (button) { event.preventDefault(); button.focus(); }
+        }}>
+          <DialogHeader><DialogTitle>Post Update</DialogTitle><DialogDescription>Update existing alert: {alerts?.find(alert => alert.id === selectedAlertId)?.title}</DialogDescription></DialogHeader>
           <Form {...updateForm}>
-            <form onSubmit={updateForm.handleSubmit((d) => addUpdateMutation.mutate(d))} className="flex min-h-0 flex-1 flex-col gap-3">
+            <form onSubmit={updateForm.handleSubmit((d) => { if (!postingLock.current && !publishingUncertain) { postingLock.current = true; addUpdateMutation.mutate(d); } })} className="flex min-h-0 flex-1 flex-col gap-3">
               <AlertEditorScrollArea>
               <FormField control={updateForm.control} name="status" render={({ field }) => (
                 <FormItem><FormLabel>Status</FormLabel>
@@ -1898,42 +1909,37 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
                       <SelectItem value="investigating">Investigating</SelectItem>
                       <SelectItem value="identified">Identified</SelectItem>
                       <SelectItem value="monitoring">Monitoring</SelectItem>
-                      <SelectItem value="resolved">Resolved</SelectItem>
                     </SelectContent>
                   </Select>
                 <FormMessage /></FormItem>
               )} />
-              <FormField control={updateForm.control} name="severity" render={({ field }) => (
-                <FormItem><FormLabel>Severity</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl><SelectTrigger data-testid="select-update-severity"><SelectValue /></SelectTrigger></FormControl>
-                    <SelectContent>
-                      <SelectItem value="no_change">Keep current severity</SelectItem>
-                      <SelectItem value="info">Info</SelectItem>
-                      <SelectItem value="warning">Warning</SelectItem>
-                      <SelectItem value="critical">Critical</SelectItem>
-                    </SelectContent>
-                  </Select>
-                <FormMessage /></FormItem>
-              )} />
+              <label className="block text-sm">Editable starter wording
+                <select className="mt-1 w-full rounded-md border bg-background p-2" value="" onChange={e => {
+                  const starter = INCIDENT_STARTERS.find(item => item.label === e.target.value);
+                  if (starter) updateForm.setValue("message", `${updateForm.getValues("message")}${starter.message}`, { shouldDirty: true });
+                }}><option value="">Choose wording to add</option>{INCIDENT_STARTERS.map(item => <option key={item.label}>{item.label}</option>)}</select>
+              </label>
               <FormField control={updateForm.control} name="message" render={({ field }) => (
                 <FormItem><FormLabel>Message{updateForm.watch("silent") ? " (optional for silent status changes)" : ""}</FormLabel><FormControl><RichTextEditor value={field.value} onChange={field.onChange} placeholder={updateForm.watch("silent") ? "Optional — leave blank to just record the status change" : "What's the latest?"} testIdPrefix="input-update-message" hideImage /></FormControl><FormMessage /></FormItem>
               )} />
-              <FormField control={updateForm.control} name="silent" render={({ field }) => (
-                <FormItem className="flex items-start justify-between gap-3 rounded-lg border p-3">
-                  <div className="space-y-0.5">
-                    <FormLabel className="text-sm font-medium">Send silently (no notifications)</FormLabel>
-                    <p className="text-xs text-muted-foreground">Change the status without sending any push, email, Discord, Telegram or in-app notifications.</p>
-                  </div>
-                  <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} data-testid="switch-update-silent" /></FormControl>
-                </FormItem>
-              )} />
+              <IncidentInformationFields value={incidentFields} onChange={setIncidentFields} />
               <Button type="button" variant="ghost" size="sm" className="w-full justify-between px-2 text-muted-foreground" onClick={() => setShowUpdateAdvanced((v) => !v)} data-testid="button-toggle-update-advanced">
-                <span className="text-xs">Impact &amp; notification options</span>
+                <span className="text-xs">Advanced: severity, impact &amp; notifications</span>
                 {showUpdateAdvanced ? <ChevronDown className="w-4 h-4" /> : <ChevronRight className="w-4 h-4" />}
               </Button>
               {showUpdateAdvanced && (
                 <div className="space-y-3 rounded-lg border p-3" data-testid="section-update-advanced">
+                  <FormField control={updateForm.control} name="severity" render={({ field }) => (
+                    <FormItem><FormLabel>Severity</FormLabel><Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl><SelectTrigger data-testid="select-update-severity"><SelectValue /></SelectTrigger></FormControl>
+                      <SelectContent><SelectItem value="no_change">Keep current severity</SelectItem><SelectItem value="info">Info</SelectItem><SelectItem value="warning">Warning</SelectItem><SelectItem value="critical">Critical</SelectItem></SelectContent>
+                    </Select><FormMessage /></FormItem>
+                  )} />
+                  <FormField control={updateForm.control} name="silent" render={({ field }) => (
+                    <FormItem className="flex items-start justify-between gap-3 rounded-lg border p-3"><div><FormLabel>Send silently (no notifications)</FormLabel><p className="text-xs text-muted-foreground">Save publicly without push, email, in-app, Discord or Telegram notifications.</p></div>
+                      <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} data-testid="switch-update-silent" /></FormControl>
+                    </FormItem>
+                  )} />
                   <FormField control={updateForm.control} name="serviceImpact" render={({ field }) => (
                     <FormItem><FormLabel>Service Impact</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
@@ -1956,20 +1962,22 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
                   <FormField control={updateForm.control} name="sendPush" render={({ field }) => (
                     <FormItem className="flex items-center justify-between rounded-lg border p-3">
                       <FormLabel className="text-sm font-medium">Send Push Notification</FormLabel>
-                      <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} disabled={updateForm.watch("silent")} data-testid="switch-update-push" /></FormControl>
+                      <FormControl><Switch checked={field.value && !updateForm.watch("silent")} onCheckedChange={field.onChange} disabled={updateForm.watch("silent")} data-testid="switch-update-push" /></FormControl>
                     </FormItem>
                   )} />
                   <FormField control={updateForm.control} name="sendEmail" render={({ field }) => (
                     <FormItem className="flex items-center justify-between rounded-lg border p-3">
                       <FormLabel className="text-sm font-medium">Send Email to Subscribers</FormLabel>
-                      <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} disabled={updateForm.watch("silent")} data-testid="switch-update-email" /></FormControl>
+                      <FormControl><Switch checked={field.value && !updateForm.watch("silent")} onCheckedChange={field.onChange} disabled={updateForm.watch("silent")} data-testid="switch-update-email" /></FormControl>
                     </FormItem>
                   )} />
                 </div>
               )}
+              <PublishingPreview kind="Update existing alert" status={updateForm.watch("status")} information={incidentFields} title={alerts?.find(alert => alert.id === selectedAlertId)?.title} message={updateForm.watch("message")} services={(alerts?.find(alert => alert.id === selectedAlertId)?.serviceIds ?? []).map(id => serviceMap.get(id) ?? id)} silent={updateForm.watch("silent")} sendPush={updateForm.watch("sendPush")} sendEmail={updateForm.watch("sendEmail")} attachment={updateImageFile?.name} />
+              {publishingUncertain && <p role="alert" className="text-sm text-destructive">Saved result uncertain. Check this alert’s history before posting again.</p>}
               </AlertEditorScrollArea>
               <AlertEditorActions>
-              <Button type="submit" className="w-full" disabled={addUpdateMutation.isPending} data-testid="button-submit-update">
+              <Button type="submit" className="w-full" disabled={addUpdateMutation.isPending || publishingUncertain} data-testid="button-submit-update">
                 {addUpdateMutation.isPending ? "Posting..." : updateForm.watch("silent") ? "Post Silently" : "Post Update"}
               </Button>
               </AlertEditorActions>
@@ -2047,9 +2055,10 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
       </Dialog>
 
       <Dialog open={resolveDialogOpen} onOpenChange={(open) => { if (!open) { setResolveDialogOpen(false); setResolveAlertId(null); setResolveMessage(""); setResolveImageFile(null); setResolveSilent(false); setActiveDraft(null); } }}>
-        <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-md">
-          <DialogHeader><DialogTitle>Resolve Alert</DialogTitle></DialogHeader>
-          <div className="space-y-3">
+        <AlertEditorDialogContent>
+          <DialogHeader><DialogTitle className="break-words">Resolve Alert: {alerts?.find(alert => alert.id === resolveAlertId)?.title}</DialogTitle><DialogDescription>Confirm that this incident is resolved. This publishes a final timeline entry and recomputes affected service status.</DialogDescription></DialogHeader>
+          <div className="flex min-h-0 flex-1 flex-col gap-3">
+            <AlertEditorScrollArea>
             <div className="space-y-2">
               <Label>Resolve Message (optional)</Label>
               <RichTextEditor value={resolveMessage} onChange={setResolveMessage} placeholder="Issue has been resolved." testIdPrefix="input-resolve-message" hideImage />
@@ -2066,16 +2075,21 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
               </div>
               <Switch id="switch-resolve-silent" checked={resolveSilent} onCheckedChange={setResolveSilent} data-testid="switch-resolve-silent" />
             </div>
+            <PublishingPreview kind="Resolve existing alert" status="resolved" title={alerts?.find(alert => alert.id === resolveAlertId)?.title} message={resolveMessage || "Issue has been resolved."} services={(alerts?.find(alert => alert.id === resolveAlertId)?.serviceIds ?? []).map(id => serviceMap.get(id) ?? id)} silent={resolveSilent} attachment={resolveImageFile?.name} />
+            {publishingUncertain && <p role="alert">The saved result is uncertain. Check the incident history before resolving again.</p>}
+            </AlertEditorScrollArea>
+            <AlertEditorActions>
             <Button
               className="w-full"
-              disabled={resolveMutation.isPending}
-              onClick={() => resolveAlertId && resolveMutation.mutate({ id: resolveAlertId, message: resolveMessage, imageFile: resolveImageFile, silent: resolveSilent })}
+              disabled={resolveMutation.isPending || publishingUncertain}
+              onClick={() => { if (resolveAlertId && !postingLock.current) { postingLock.current = true; resolveMutation.mutate({ id: resolveAlertId, message: resolveMessage, imageFile: resolveImageFile, silent: resolveSilent }); } }}
               data-testid="button-confirm-resolve"
             >
               {resolveMutation.isPending ? "Resolving..." : resolveSilent ? "Resolve Silently" : "Resolve Alert"}
             </Button>
+            </AlertEditorActions>
           </div>
-        </DialogContent>
+        </AlertEditorDialogContent>
       </Dialog>
 
       <Dialog open={editUpdateDialogOpen} onOpenChange={(open) => { if (!open) { setEditUpdateDialogOpen(false); setEditingAlertUpdate(null); setEditUpdateImageFile(null); setEditUpdateRemoveImage(false); } }}>
@@ -2152,6 +2166,7 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
                         );
                       })}
                     </div>
+                    <Button size="sm" variant="outline" className="min-h-11" onClick={() => openUpdateWithStatus(alert.id, ALERT_ACTIVE_STATUSES.includes(alert.status as typeof ALERT_ACTIVE_STATUSES[number]) ? alert.status : "investigating")} data-testid={`button-post-update-${alert.id}`}>Post update</Button>
                     <Button size="sm" variant="outline" className="h-7 text-emerald-600 dark:text-emerald-400 border-emerald-500/30" onClick={() => { setResolveAlertId(alert.id); setResolveDialogOpen(true); }} data-testid={`button-resolve-inline-${alert.id}`}>
                       <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" /> Resolve
                     </Button>
@@ -2196,51 +2211,6 @@ export function AlertsTab({ canManage = true }: { canManage?: boolean }) {
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-function AlertUpdatesList({ alertId, canManage, onEditUpdate }: { alertId: string; canManage: boolean; onEditUpdate: (update: AlertUpdate) => void }) {
-  const { data: updates, isLoading } = useQuery<AlertUpdate[]>({
-    queryKey: ["/api/alerts", alertId, "updates"],
-  });
-
-  if (isLoading) return <Skeleton className="h-16 mt-2" />;
-  if (!updates || updates.length === 0) return <p className="text-xs text-muted-foreground text-center py-4">No updates yet</p>;
-
-  return (
-    <div className="border-t pt-3 mt-2">
-      {updates.map((update, idx) => {
-        const isLast = idx === updates.length - 1;
-        const dotColor = update.status === "resolved"
-          ? "bg-emerald-500"
-          : update.status === "monitoring"
-            ? "bg-blue-500"
-            : update.status === "identified"
-              ? "bg-amber-500"
-              : "bg-red-500";
-        return (
-          <div key={update.id} className="relative flex gap-4 pb-4 last:pb-0 group" data-testid={`alert-update-entry-${update.id}`}>
-            <div className="flex flex-col items-center flex-shrink-0">
-              <span className={`w-2.5 h-2.5 rounded-full mt-1 ring-2 ring-background ${dotColor}`} aria-hidden="true" />
-              {!isLast && <span className="w-px flex-1 bg-border mt-1.5" aria-hidden="true" />}
-            </div>
-            <div className="min-w-0 flex-1 -mt-0.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge variant="outline" className={`text-[10px] font-semibold capitalize ${ALERT_STATUS_COLORS[update.status] || ""}`} data-testid={`badge-alert-update-status-${update.id}`}>{alertStatusLabel(update.status)}</Badge>
-                <span className="text-xs text-muted-foreground">{format(new Date(update.createdAt), "MMM d, h:mm a")}</span>
-                {canManage && (
-                  <Button size="icon" variant="ghost" className="h-6 w-6 ml-auto flex-shrink-0 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity" onClick={() => onEditUpdate(update)} data-testid={`button-edit-update-${update.id}`}>
-                    <Edit className="w-3.5 h-3.5" />
-                  </Button>
-                )}
-              </div>
-              <RichTextContent content={update.message} className="text-xs mt-1.5" testId={`text-alert-update-message-${update.id}`} />
-              {update.imageUrl && <ClickableImage src={update.imageUrl} alt="Update image" className="max-h-24 rounded-md mt-2" />}
-            </div>
-          </div>
-        );
-      })}
     </div>
   );
 }
@@ -3801,9 +3771,16 @@ function ReportsRequestsTab({ canManage = true }: { canManage?: boolean }) {
   );
 }
 
-function ServiceUpdatesTab({ canManage = true }: { canManage?: boolean }) {
+export function ServiceUpdatesTab({ canManage = true }: { canManage?: boolean }) {
   const { toast } = useToast();
-  const [open, setOpen] = useState(false);
+  const search = useSearch();
+  const [, navigate] = useLocation();
+  const [open, setOpen] = useState(() => canManage && new URLSearchParams(search).get("compose") === "new");
+  const [silent, setSilent] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const [savedPublishing, setSavedPublishing] = useState<PublishingResult | null>(null);
+  const posting = useRef(false);
+  useEffect(() => { setOpen(canManage && new URLSearchParams(search).get("compose") === "new"); }, [search, canManage]);
   const [editingUpdate, setEditingUpdate] = useState<ServiceUpdate | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
@@ -3832,17 +3809,21 @@ function ServiceUpdatesTab({ canManage = true }: { canManage?: boolean }) {
 
   const createMutation = useMutation({
     mutationFn: async (data: z.infer<typeof createSchema>) => {
-      await apiRequest("POST", "/api/admin/service-updates", data);
+      return publishOnce("POST", "/api/admin/service-updates", JSON.stringify({ ...data, silent }), crypto.randomUUID());
     },
-    onSuccess: () => {
+    onSuccess: (result) => {
+      setSavedPublishing(result);
       queryClient.invalidateQueries({ queryKey: ["/api/service-updates"] });
-      toast({ title: "Service update created and notifications sent" });
+      toast({ title: "Service update saved", description: publishingFeedback(result, silent) });
       form.reset();
       setOpen(false);
+      navigate("/admin?tab=service-updates", { replace: true });
     },
     onError: (error: any) => {
-      toast({ title: "Error", description: error.message, variant: "destructive" });
+      setUncertain(error instanceof UncertainPublishingError);
+      toast({ title: "Check publishing result", description: error.message, variant: "destructive" });
     },
+    onSettled: () => { posting.current = false; },
   });
 
   const editMutation = useMutation({
@@ -3885,6 +3866,7 @@ function ServiceUpdatesTab({ canManage = true }: { canManage?: boolean }) {
   return (
     <div className="space-y-6">
       <TelegramImportPanel canManage={canManage} />
+      <PublishingOutcome result={savedPublishing} />
       <section className="rounded-xl border border-card-border bg-card overflow-hidden">
         <div className="flex justify-between items-center px-5 py-4 border-b border-border flex-wrap gap-4">
           <h2 className="text-sm font-semibold flex items-center gap-3" data-testid="text-admin-service-updates-title">
@@ -3893,32 +3875,27 @@ function ServiceUpdatesTab({ canManage = true }: { canManage?: boolean }) {
             </span>
             Service Updates ({updates?.length || 0})
           </h2>
-          <Dialog open={open} onOpenChange={setOpen}>
+          <Dialog open={open} onOpenChange={value => { setOpen(value); if (!value && new URLSearchParams(search).has("compose")) navigate("/admin?tab=service-updates", { replace: true }); }}>
             {canManage && <DialogTrigger asChild>
               <Button size="sm" data-testid="button-add-service-update"><Plus className="w-4 h-4 mr-1" />Add Update</Button>
             </DialogTrigger>}
           <AlertEditorDialogContent data-testid="dialog-create-service-update">
             <DialogHeader>
               <DialogTitle>Add Service Update</DialogTitle>
+              <DialogDescription>Publish general service information, separate from an incident alert. Review content and notification choices before publishing.</DialogDescription>
             </DialogHeader>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit((data) => createMutation.mutate(data))} className="flex min-h-0 flex-1 flex-col gap-4">
+              <form onSubmit={form.handleSubmit((data) => { if (!posting.current && !uncertain) { posting.current = true; createMutation.mutate(data); } })} className="flex min-h-0 flex-1 flex-col gap-4">
                 <AlertEditorScrollArea className="space-y-4">
                 <FormField control={form.control} name="serviceId" render={({ field }) => (
                   <FormItem>
                     <FormLabel>Service</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger data-testid="select-service-update-service">
-                          <SelectValue placeholder="Select a service" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {services?.map(s => (
-                          <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <FormControl>
+                      <select {...field} value={field.value || ""} data-testid="select-service-update-service" className="flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                        <option value="" disabled>Select a service</option>
+                        {services?.map(service => <option key={service.id} value={service.id}>{service.name}</option>)}
+                      </select>
+                    </FormControl>
                     <FormMessage />
                   </FormItem>
                 )} />
@@ -3960,10 +3937,13 @@ function ServiceUpdatesTab({ canManage = true }: { canManage?: boolean }) {
                     </div>
                   </FormItem>
                 )} />
+                <div className="flex items-center justify-between gap-3 p-2"><Label htmlFor="general-update-silent">Post silently</Label><Switch id="general-update-silent" checked={silent} onCheckedChange={setSilent} /></div>
+                <PublishingPreview kind="General service update" title={form.watch("title")} message={form.watch("description")} services={[getServiceName(form.watch("serviceId"))]} silent={silent} />
+                {uncertain && <p role="alert" className="text-sm text-destructive">The saved result is uncertain. Check recent service updates before posting again.</p>}
                 </AlertEditorScrollArea>
                 <AlertEditorActions>
-                <Button type="submit" className="w-full" disabled={createMutation.isPending} data-testid="button-submit-service-update">
-                  {createMutation.isPending ? "Creating..." : "Create & Notify Subscribers"}
+                <Button type="submit" className="w-full" disabled={createMutation.isPending || uncertain} data-testid="button-submit-service-update">
+                  {createMutation.isPending ? "Creating..." : silent ? "Create silently" : "Create & Request Notifications"}
                 </Button>
                 </AlertEditorActions>
               </form>
@@ -12403,6 +12383,7 @@ export default function AdminPortal() {
       <div className="sh-v11-admin-header">
         <h1 className="text-2xl font-bold" data-testid="text-admin-title">Admin Portal</h1>
         <p className="text-sm text-muted-foreground mt-1">Manage users, services, alerts, news, and messages</p>
+        <PostInformation />
       </div>
 
       {!activeSection ? (

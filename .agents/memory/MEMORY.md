@@ -60,3 +60,4 @@
 - [Community Chat direction](community-chat-scope.md) — polish one shared conversation, not Discord-style rooms; introduce subscriber questions and mutual help in the welcome tour.
 - [Automatic Telegram imports](telegram-import-policy.md) — dedicated-account monitoring, never manual forwarding; imported posts require admin approval before customers see them.
 - [Version 11 workspace choice](version-11-release-separation.md) — develop directly here on main; user abandoned separate branches/workspaces and parallel maintenance.
+- [Incident guidance snapshots](incident-guidance-snapshots.md) — newer events replace old guidance; acknowledge only the exact account-scoped update that successfully loaded.

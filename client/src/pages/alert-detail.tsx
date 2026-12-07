@@ -12,6 +12,9 @@ import { QueryErrorState } from "@/components/query-error-state";
 import { TimeoutError } from "@/lib/queryClient";
 import type { ServiceAlertWithServices, AlertUpdate, Service } from "@shared/schema";
 import { alertStatusLabel, alertSeverityLabel, alertSeverityMeta } from "@/lib/status-meta";
+import { useAuth } from "@/lib/auth";
+import { IncidentInformation, HistoricalIncidentInformation } from "@/components/incident-information";
+import { useAlertReadSnapshot } from "@/hooks/use-alert-read-snapshot";
 
 const statusPill: Record<string, string> = {
   investigating: "bg-status-away/15 text-status-away",
@@ -50,6 +53,7 @@ function LatestPill() {
 }
 
 export default function AlertDetail() {
+  const { hasPermission } = useAuth();
   const params = useParams<{ id: string }>();
   const search = useSearch();
   const latestUpdateRef = useRef<HTMLLIElement>(null);
@@ -70,6 +74,7 @@ export default function AlertDetail() {
       : latest,
     undefined,
   );
+  useAlertReadSnapshot(alert?.id, latestUpdate?.id ?? null, !!alert && !isError && updatesLoaded && !updatesFailed);
 
   const viewLatestUpdate = useCallback(() => {
     const target = latestUpdateRef.current;
@@ -211,6 +216,13 @@ export default function AlertDetail() {
           )}
         </div>
 
+        {alert.status !== "resolved" && hasPermission("alerts.view") && hasPermission("alerts.manage") && <Link className="inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-medium" href={`/admin?tab=alerts&compose=update&alert=${encodeURIComponent(alert.id)}`} data-testid="link-alert-post-update">Post update</Link>}
+        {updatesLoaded && <div className="space-y-3 p-4" data-testid="alert-current-information">
+          <h2 className="font-semibold">{latestUpdate ? "Latest update" : "Original report"}</h2>
+          <time dateTime={new Date(latestUpdate?.createdAt ?? alert.createdAt).toISOString()} className="text-sm text-muted-foreground">{new Date(latestUpdate?.createdAt ?? alert.createdAt).toLocaleString(undefined, { timeZoneName: "short" })}</time>
+          {latestUpdate && <RichTextContent content={latestUpdate.message} className="text-sm" />}
+          <IncidentInformation alert={alert} latest={latestUpdate} />
+        </div>}
         <details className="sh-v11-original-report" open={!latestUpdate}>
           <summary>
             <span>Original report</span>
@@ -218,6 +230,7 @@ export default function AlertDetail() {
           </summary>
           <div className="sh-v11-report-content">
             <RichTextContent content={alert.description} className="text-sm" testId="text-alert-description" />
+            <HistoricalIncidentInformation record={alert} />
             {alert.imageUrl && (
               <ClickableImage src={alert.imageUrl} alt="Alert attachment" className="max-h-48 rounded-md" />
             )}
@@ -287,6 +300,7 @@ export default function AlertDetail() {
                     </span>
                   </div>
                   <RichTextContent content={update.message} className="text-sm sh-v11-rich-text" testId={`text-alert-update-message-${update.id}`} />
+                  <HistoricalIncidentInformation record={update} />
                   {update.imageUrl && (
                     <ClickableImage src={update.imageUrl} alt="Update attachment" className="max-h-32 rounded-md mt-2" />
                   )}
@@ -296,6 +310,10 @@ export default function AlertDetail() {
           </ul>
         )}
       </section>
+      {alert.postmortemHtml && alert.postmortemPublishedAt && <section className="rounded-md border p-4 space-y-3">
+        <h2 className="font-semibold">Postmortem</h2><RichTextContent content={alert.postmortemHtml} />
+      </section>}
+      <Link href="/tickets" className="text-sm text-muted-foreground underline">Support tickets</Link>
     </div>
   );
 }

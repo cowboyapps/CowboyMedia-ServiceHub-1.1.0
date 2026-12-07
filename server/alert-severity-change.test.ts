@@ -196,7 +196,7 @@ test("updateAlert (persist) happens before getAlert re-read and preference check
   const res = await postUpdate(app, { message: "m", status: "investigating", severity: "critical" });
   assert.equal(res.status, 200);
   const persistIdx = callOrder.indexOf("updateAlert");
-  const readIdx = callOrder.indexOf("getAlert");
+  const readIdx = callOrder.lastIndexOf("getAlert");
   const pushCheckIdx = callOrder.indexOf("customerWantsPush");
   assert.ok(persistIdx !== -1 && readIdx !== -1 && pushCheckIdx !== -1, `all three phases ran (order: ${callOrder.join(" → ")})`);
   assert.ok(persistIdx < readIdx, "severity is persisted before the alert is re-read for fan-out");

@@ -143,6 +143,7 @@ function AppRouter() {
   return (
     <PageTransition>
       <Switch>
+        <Route path="/login" component={AuthPage} />
         <Route path="/" component={Dashboard} />
         <Route path="/services" component={ServicesPage} />
         <Route path="/services/:id" component={ServiceDetail} />

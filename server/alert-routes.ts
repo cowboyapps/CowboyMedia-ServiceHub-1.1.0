@@ -14,6 +14,7 @@ import { recomputeForCoveredServices, recomputeForServiceChange } from "./alert-
 import { getErrorMessage } from "./error-utils";
 import { stripHtmlPreserveBreaks, htmlToPlainTextInline } from "@shared/html-text";
 import { alertSeverityLabel } from "@shared/severity";
+import { incidentInformationSchema } from "@shared/incident-information";
 import { composeAlertCreated, composeAlertUpdate, composeAlertResolved, type TelegramCategory } from "./telegram";
 import {
   composeAlertCreated as composeDiscordAlertCreated,
@@ -22,6 +23,7 @@ import {
 } from "./discord";
 
 export interface AlertRouteDeps {
+  sanitizeRichText?: (html: string) => string;
   storage: typeof import("./storage").storage;
   broadcast: (data: any) => void;
   saveUploadedFile: (file: any) => Promise<string>;
@@ -121,8 +123,53 @@ export function registerAlertRoutes(
     broadcast: (message: { type: "service_updated"; serviceId: string }) => broadcast(message),
   };
 
+  const information = (body: Record<string, unknown>) => {
+    if (!["customerSummary", "customerAction", "customerActionDetail", "nextUpdateAt"].some(key => body[key] !== undefined)) return {};
+    const nullable = (value: unknown) => value === "" || value == null ? null : value;
+    const parsed = incidentInformationSchema.parse({
+      customerSummary: nullable(body.customerSummary),
+      customerAction: nullable(body.customerAction),
+      customerActionDetail: nullable(body.customerActionDetail),
+      nextUpdateAt: nullable(body.nextUpdateAt),
+    });
+    return { ...parsed, nextUpdateAt: parsed.nextUpdateAt ? new Date(parsed.nextUpdateAt) : null };
+  };
+  const text = (value: unknown) => deps.sanitizeRichText?.(String(value ?? "")) ?? String(value ?? "");
+  const notificationWarning = (res: Response, message: string) => {
+    res.locals.notificationWarnings ??= [];
+    if (!res.locals.notificationWarnings.includes(message)) res.locals.notificationWarnings.push(message);
+  };
+  const notifyPush = async (res: Response, ...args: Parameters<typeof sendPushToUser>) => {
+    try {
+      const result = await sendPushToUser(...args);
+      if (result?.status === "failed") notificationWarning(res, "Some push requests failed. Content is saved; check notification logs rather than reposting.");
+    } catch { notificationWarning(res, "Some push requests failed. Content is saved; check notification logs rather than reposting."); }
+  };
+  // After a database write, notification/recompute errors must not turn a
+  // successful publication into an invitation to post the same message again.
+  const failure = (res: Response, error: unknown) => {
+    if (res.locals.savedContent) return res.status(200).json({
+      ...res.locals.savedContent,
+      publishing: { saved: true, notifications: "incomplete", warnings: ["Content was saved, but some follow-up work failed. Check notification logs and service status; do not repost."] },
+    });
+    return res.status(500).json({ message: getErrorMessage(error) });
+  };
+  app.use("/api/admin/alerts", (req, res, next) => {
+    const json = res.json.bind(res);
+    res.json = (body) => {
+      if (res.locals.savedContent && !body.publishing) {
+        const warnings: string[] = res.locals.notificationWarnings ?? [];
+        body = { ...body, publishing: { saved: true, notifications: req.body?.silent === true || req.body?.silent === "true" ? "suppressed" : warnings.length ? "incomplete" : "requested", warnings } };
+      }
+      return json(body);
+    };
+    next();
+  });
+
   app.post("/api/admin/alerts", requirePermission("alerts.view", "alerts.manage"), withUpload("image"), async (req, res) => {
     try {
+      const info = information(req.body);
+      if (!text(req.body.title).trim() || !htmlToPlainTextInline(text(req.body.description)).trim()) return res.status(400).json({ message: "Title and description are required" });
       const imageUrl = req.file ? await saveUploadedFile(req.file) : undefined;
       const { sendPush, sendEmail, serviceImpact, serviceIds: rawServiceIds, silent: rawSilent } = req.body;
       const parsedSendPush = sendPush === "false" ? false : sendPush !== false;
@@ -135,7 +182,7 @@ export function registerAlertRoutes(
       // crafted request, because nothing from req.body is spread into it.
       const alertData: Record<string, any> = {};
       if (req.body.title !== undefined) alertData.title = req.body.title;
-      if (req.body.description !== undefined) alertData.description = req.body.description;
+      if (req.body.description !== undefined) alertData.description = text(req.body.description);
       if (req.body.severity !== undefined) alertData.severity = req.body.severity;
       if (req.body.status !== undefined) alertData.status = req.body.status;
       if (imageUrl) alertData.imageUrl = imageUrl;
@@ -172,7 +219,9 @@ export function registerAlertRoutes(
           return res.status(400).json({ message: "Invalid status. Must be one of: investigating, identified, monitoring" });
         }
       }
-      const alert = await storage.createAlert(alertData as Parameters<typeof storage.createAlert>[0], serviceIds);
+      res.locals.publishingWriteAttempted = true;
+      const alert = await storage.createAlert({ ...alertData, ...info } as Parameters<typeof storage.createAlert>[0], serviceIds);
+      res.locals.savedContent = alert;
       // Recompute each covered service's status so a shared service keeps its
       // most-severe active impact rather than being clobbered by this one.
       await recomputeForCoveredServices(alert.serviceIds, alertStatusDeps);
@@ -193,7 +242,7 @@ export function registerAlertRoutes(
       console.log(`[Alert Create] Alert ${alert.id} — sendPush=${parsedSendPush}, ${subscribers.length} subscriber(s)`);
       for (const u of subscribers) {
         if (parsedSendPush && customerWantsPush(u, "service_alert", alert.severity)) {
-          await sendPushToUser(u.id, {
+          await notifyPush(res, u.id, {
             title: `[${alertSeverityLabel(alert.severity)}] ${serviceNameDisplay}: ${impactLabel}`,
             body: alert.title,
             url: `/alerts/${alert.id}`,
@@ -203,7 +252,7 @@ export function registerAlertRoutes(
           }, u.role === "customer" ? { type: "alert", referenceType: "alert", referenceId: alert.id } : undefined);
         }
         if (parsedSendEmail && u.email && customerWantsEmail(u, "service_alert", alert.severity)) {
-          sendTemplatedEmail(u.email, "customer_service_alert", {
+          await sendTemplatedEmail(u.email, "customer_service_alert", {
             alert_title: `${serviceNameDisplay}: ${impactLabel}`,
             alert_description: `${alert.title}\n\n${stripHtmlPreserveBreaks(alert.description)}`,
             severity_label: alertSeverityLabel(alert.severity),
@@ -212,7 +261,7 @@ export function registerAlertRoutes(
         }
       }
       const subIds = subscribers.filter(u => customerWantsInApp(u, "service_alert")).map(u => u.id);
-      storage.createContentNotificationBulk(subIds, "alerts", `${serviceNameDisplay}: ${impactLabel} — ${alert.title}`, alert.id).catch(() => {});
+      await storage.createContentNotificationBulk(subIds, "alerts", `${serviceNameDisplay}: ${impactLabel} — ${alert.title}`, alert.id).catch(() => notificationWarning(res, "Some in-app notifications could not be saved. Do not repost."));
       fireDiscordForServices(coveredServices, composeDiscordAlertCreated({
         serviceNames,
         impact,
@@ -240,7 +289,8 @@ export function registerAlertRoutes(
       }
       res.json(alert);
     } catch (e) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      if (e instanceof Error && e.name === "ZodError") return res.status(400).json({ message: "Invalid customer explanation or next-update time" });
+      failure(res, e);
     }
   });
 
@@ -294,6 +344,10 @@ export function registerAlertRoutes(
 
   app.post("/api/admin/alerts/:id/updates", requirePermission("alerts.view", "alerts.manage"), withUpload("image"), async (req, res) => {
     try {
+      const info = information(req.body);
+      const existing = await storage.getAlert(getParam(req, "id"));
+      if (!existing) return res.status(404).json({ message: "Alert not found" });
+      if (existing.status === "resolved") return res.status(409).json({ message: "This alert is resolved. Create a new alert for a new incident." });
       const imageUrl = req.file ? await saveUploadedFile(req.file) : undefined;
       const { sendPush, sendEmail, serviceImpact, silent: rawSilent, severity: rawSeverity, ...updateData } = req.body;
       const parsedSendPush = sendPush === "false" ? false : sendPush !== false;
@@ -307,12 +361,20 @@ export function registerAlertRoutes(
       if (typeof updateData.status !== "string" || !VALID_UPDATE_STATUSES.includes(updateData.status)) {
         return res.status(400).json({ message: "Invalid status. Must be one of: investigating, identified, monitoring, resolved" });
       }
+      updateData.message = text(updateData.message);
+      if (!htmlToPlainTextInline(updateData.message).trim()) {
+        if (!silent) return res.status(400).json({ message: "Message is required" });
+        updateData.message = `<p>Status changed to ${updateData.status}.</p>`;
+      }
+      res.locals.publishingWriteAttempted = true;
       const update = await storage.createAlertUpdate({
         alertId: getParam(req, "id"),
         message: updateData.message,
         status: updateData.status,
+        ...info,
         ...(imageUrl ? { imageUrl } : {}),
       });
+      res.locals.savedContent = update;
       if (updateData.status === "resolved") {
         await storage.updateAlert(getParam(req, "id"), { status: "resolved", resolvedAt: new Date(), ...(newSeverity ? { severity: newSeverity } : {}) });
       } else {
@@ -363,7 +425,7 @@ export function registerAlertRoutes(
         console.log(`[Alert Update] Alert ${req.params.id} — status=${updateData.status}, sendPush=${parsedSendPush}, ${subscribers.length} subscriber(s)`);
         for (const u of subscribers) {
           if ((parsedSendPush || isResolved) && customerWantsPush(u, "service_alert", alert.severity)) {
-            await sendPushToUser(u.id, {
+            await notifyPush(res, u.id, {
               title: pushTitle,
               body: htmlToPlainTextInline(updateData.message || ""),
               url: `/alerts/${req.params.id}`,
@@ -373,7 +435,7 @@ export function registerAlertRoutes(
             }, u.role === "customer" ? { type: "alert", referenceType: "alert", referenceId: req.params.id } : undefined);
           }
           if ((parsedSendEmail || isResolved) && u.email && customerWantsEmail(u, "service_alert", alert.severity)) {
-            sendTemplatedEmail(u.email, "customer_service_alert", {
+            await sendTemplatedEmail(u.email, "customer_service_alert", {
               alert_title: emailTitle,
               alert_description: stripHtmlPreserveBreaks(updateData.message || ""),
               severity_label: alertSeverityLabel(alert.severity),
@@ -385,7 +447,7 @@ export function registerAlertRoutes(
         const notifMsg = isResolved
           ? `${serviceName}: Resolved — ${alert.title}`
           : `${serviceName} Update: ${alert.title}`;
-        storage.createContentNotificationBulk(subIds, "alerts", notifMsg, alert.id).catch(() => {});
+        await storage.createContentNotificationBulk(subIds, "alerts", notifMsg, alert.id).catch(() => notificationWarning(res, "Some in-app notifications could not be saved. Do not repost."));
         fireDiscordForServices(coveredServices, composeDiscordAlertUpdate({
           serviceNames,
           title: alert.title,
@@ -424,7 +486,8 @@ export function registerAlertRoutes(
       }
       res.json(update);
     } catch (e) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      if (e instanceof Error && e.name === "ZodError") return res.status(400).json({ message: "Invalid customer explanation or next-update time" });
+      failure(res, e);
     }
   });
 
@@ -445,11 +508,18 @@ export function registerAlertRoutes(
 
   app.patch("/api/admin/alerts/:id/resolve", requirePermission("alerts.view", "alerts.manage"), withUpload("image"), async (req, res) => {
     try {
+      const existing = await storage.getAlert(getParam(req, "id"));
+      if (!existing) return res.status(404).json({ message: "Alert not found" });
+      if (existing.status === "resolved") return res.status(409).json({ message: "This alert is already resolved. Refresh to see its saved history." });
       const imageUrl = req.file ? await saveUploadedFile(req.file) : undefined;
-      const resolveMessage = req.body?.message || "Issue has been resolved.";
+      const resolveMessage = text(req.body?.message || "Issue has been resolved.");
       const silent = req.body?.silent === "true" || req.body?.silent === true;
+      res.locals.publishingWriteAttempted = true;
+      // Preserve the original authored explanation for history. Customer views
+      // suppress stale guidance on resolved incidents instead of deleting it.
       const updated = await storage.updateAlert(getParam(req, "id"), { status: "resolved", resolvedAt: new Date() });
       if (!updated) return res.status(404).json({ message: "Alert not found" });
+      res.locals.savedContent = updated;
       await storage.createAlertUpdate({
         alertId: getParam(req, "id"),
         message: resolveMessage,
@@ -475,7 +545,7 @@ export function registerAlertRoutes(
       console.log(`[Alert Resolve] Alert ${req.params.id} — ${subscribers.length} subscriber(s) to notify`);
       for (const u of subscribers) {
         if (customerWantsPush(u, "service_alert", updated.severity)) {
-          await sendPushToUser(u.id, {
+          await notifyPush(res, u.id, {
             title: `[${alertSeverityLabel(updated.severity)}] ${serviceName}: Resolved — Now Operational`,
             body: `${updated.title} has been resolved. Service is back to operational.`,
             url: `/alerts/${req.params.id}`,
@@ -485,7 +555,7 @@ export function registerAlertRoutes(
           }, u.role === "customer" ? { type: "alert", referenceType: "alert", referenceId: req.params.id } : undefined);
         }
         if (u.email && customerWantsEmail(u, "service_alert", updated.severity)) {
-          sendTemplatedEmail(u.email, "customer_service_alert", {
+          await sendTemplatedEmail(u.email, "customer_service_alert", {
             alert_title: `${serviceName}: Issue Resolved — Service Restored`,
             alert_description: `${updated.title} has been resolved. Service is back to operational.`,
             severity_label: alertSeverityLabel(updated.severity),
@@ -494,7 +564,7 @@ export function registerAlertRoutes(
         }
       }
       const subIds = subscribers.filter(u => customerWantsInApp(u, "service_alert")).map(u => u.id);
-      storage.createContentNotificationBulk(subIds, "alerts", `${serviceName}: Resolved — ${updated.title}`, updated.id).catch(() => {});
+      await storage.createContentNotificationBulk(subIds, "alerts", `${serviceName}: Resolved — ${updated.title}`, updated.id).catch(() => notificationWarning(res, "Some in-app notifications could not be saved. Do not repost."));
       fireDiscordForServices(coveredServices, composeDiscordAlertResolved({
         serviceNames,
         title: updated.title,
@@ -516,7 +586,7 @@ export function registerAlertRoutes(
       }
       res.json(updated);
     } catch (e) {
-      res.status(500).json({ message: getErrorMessage(e) });
+      failure(res, e);
     }
   });
 

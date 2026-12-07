@@ -106,6 +106,7 @@ const { QueryClientProvider } = await import("@tanstack/react-query");
 const { queryClient } = await import("../client/src/lib/queryClient");
 const { alertStatusLabel } = await import("../client/src/lib/status-meta");
 const AlertDetail = (await import("../client/src/pages/alert-detail")).default;
+const { AuthProvider } = await import("../client/src/lib/auth");
 const { AlertsTab } = await import("../client/src/pages/admin-portal");
 
 setupComponentTestTeardown({ queryClient, window });
@@ -151,11 +152,13 @@ interface MountResult {
 }
 
 async function mount(element: React.ReactElement): Promise<MountResult> {
+  queryClient.setQueryData(["/api/auth/me"], { id: "legacy-reader", role: "customer" });
+  queryClient.setQueryData(["/api/content-notifications/unread-events", "alerts"], []);
   const container = window.document.createElement("div");
   window.document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () => {
-    root.render(React.createElement(QueryClientProvider, { client: queryClient }, element));
+    root.render(React.createElement(QueryClientProvider, { client: queryClient }, React.createElement(AuthProvider, null, element)));
   });
   await flushFrames();
   return {

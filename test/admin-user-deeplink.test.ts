@@ -56,7 +56,7 @@ function emptyStorage(users: User[]): SearchStorage {
 }
 
 test("parseAdminPortalQuery extracts every supported deep-link param", () => {
-  const q = parseAdminPortalQuery("?tab=users&user=u-42&chat=c-1&monitor=m-1&ticket=t-1&section=s-1");
+  const q = parseAdminPortalQuery("?tab=users&user=u-42&chat=c-1&monitor=m-1&ticket=t-1&section=s-1&alert=a-1&compose=update");
   assert.deepEqual(q, {
     tab: "users",
     chat: "c-1",
@@ -64,11 +64,13 @@ test("parseAdminPortalQuery extracts every supported deep-link param", () => {
     ticket: "t-1",
     section: "s-1",
     user: "u-42",
+    alert: "a-1",
+    compose: "update",
   });
 });
 
 test("parseAdminPortalQuery returns all-null for empty/missing search", () => {
-  const empty = { tab: null, chat: null, monitor: null, ticket: null, section: null, user: null };
+  const empty = { tab: null, chat: null, monitor: null, ticket: null, section: null, user: null, alert: null, compose: null };
   assert.deepEqual(parseAdminPortalQuery(""), empty);
   assert.deepEqual(parseAdminPortalQuery(null), empty);
   assert.deepEqual(parseAdminPortalQuery(undefined), empty);

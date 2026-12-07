@@ -1,13 +1,14 @@
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
-import { useEffect, useCallback } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 import { AlertTriangle, CheckCircle2, ChevronRight, Bell } from "lucide-react";
-import { queryClient, apiRequest } from "@/lib/queryClient";
+import { liveQueryOptions } from "@/lib/queryClient";
+import { useAuth } from "@/lib/auth";
 import { stripHtml } from "@/lib/rich-text";
 import { QueryErrorState } from "@/components/query-error-state";
 import type { ServiceAlertWithServices, Service } from "@shared/schema";
@@ -65,6 +66,8 @@ function RowSkeletons({ rows = 3 }: { rows?: number }) {
 }
 
 export default function AlertsPage() {
+  const { user } = useAuth();
+  const [followedOnly, setFollowedOnly] = useState(false);
   const { data: alerts, isLoading: alertsLoading, isError: alertsError, error: alertsErrorObj, refetch: refetchAlerts, isFetching: alertsFetching } = useQuery<ServiceAlertWithServices[]>({
     queryKey: ["/api/alerts"],
   });
@@ -72,34 +75,23 @@ export default function AlertsPage() {
     queryKey: ["/api/services"],
   });
 
-  const markAlertsRead = useCallback(() => {
-    apiRequest("POST", "/api/content-notifications/mark-read", { category: "alerts" })
-      .then(() => {
-        queryClient.invalidateQueries({ queryKey: ["/api/content-notifications/counts"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/notifications/unread-count"] });
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    markAlertsRead();
-  }, [markAlertsRead]);
-
-  useEffect(() => {
-    const onVisChange = () => {
-      if (document.visibilityState === "visible") markAlertsRead();
-    };
-    document.addEventListener("visibilitychange", onVisChange);
-    return () => document.removeEventListener("visibilitychange", onVisChange);
-  }, [markAlertsRead]);
+  const unread = useQuery<string[]>({ queryKey: ["/api/content-notifications/unread-references", "alerts"], ...liveQueryOptions });
+  const followed = new Set(user?.subscribedServices ?? []);
+  const related = (alert: ServiceAlertWithServices) => alert.serviceIds.some(id => followed.has(id));
+  const visible = [...(alerts ?? [])].filter(alert => !followedOnly || !followed.size || related(alert)).sort((a, b) => Number(related(b)) - Number(related(a)));
 
   const serviceMap = new Map(services?.map((s) => [s.id, s.name]) || []);
-  const activeAlerts = alerts?.filter((a) => a.status !== "resolved") || [];
-  const resolvedAlerts = alerts?.filter((a) => a.status === "resolved") || [];
+  const activeAlerts = visible.filter((a) => a.status !== "resolved");
+  const resolvedAlerts = visible.filter((a) => a.status === "resolved");
 
   return (
     <div className="sh-page sh-v11-alerts-list-page space-y-6">
       <PageHeader title="Service alerts" subtitle="Clear updates when a service needs attention." testId="text-alerts-title" />
+      <div className="flex flex-wrap gap-3 text-sm">
+        <button className="min-h-11 rounded-md border px-3" aria-pressed={!followedOnly} onClick={() => setFollowedOnly(false)}>View all alerts</button>
+        {followed.size > 0 && <button className="min-h-11 rounded-md border px-3" aria-pressed={followedOnly} onClick={() => setFollowedOnly(true)}>Followed services</button>}
+        <p className="self-center text-muted-foreground">{followed.size ? "Followed services are listed first." : "Showing every service. Follow services in Settings to personalize this view."}</p>
+      </div>
 
       {alertsError ? (
         <QueryErrorState
@@ -138,8 +130,8 @@ export default function AlertsPage() {
             ) : activeAlerts.length === 0 ? (
               <div className="px-5 py-12 text-center">
                 <CheckCircle2 className="w-10 h-10 mx-auto mb-3 text-status-online animate-status-glow" />
-                <p className="font-medium">All Clear</p>
-                <p className="text-sm text-muted-foreground mt-1">No active incidents at this time</p>
+                <p className="font-medium">{followedOnly && followed.size ? "No active alerts for followed services" : "All Clear"}</p>
+                <p className="text-sm text-muted-foreground mt-1">{followedOnly && followed.size ? "Choose View all alerts to see other services." : "No active incidents at this time"}</p>
               </div>
             ) : (
               <ul className="sh-v11-alert-list divide-y divide-border">
@@ -154,7 +146,7 @@ export default function AlertsPage() {
                       >
                         <span className={`mt-1.5 h-2.5 w-2.5 rounded-full shrink-0 ${meta.dot}`} />
                         <div className="flex-1 min-w-0 space-y-1.5">
-                          <p className="sh-v11-list-title break-words text-sm font-semibold">{alert.title}</p>
+                          <p className="sh-v11-list-title break-words text-sm font-semibold">{alert.title} {unread.data?.includes(alert.id) && <span className="text-xs text-primary">New to you</span>}</p>
                           <p className="sh-v11-list-excerpt text-xs text-muted-foreground line-clamp-1">{stripHtml(alert.description)}</p>
                           <div className="flex items-center gap-2 flex-wrap">
                             <SeverityPill severity={alert.severity} />
