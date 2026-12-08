@@ -88,6 +88,8 @@ All geometry is in CSS pixels from `getBoundingClientRect()` on the dev preview.
 
 ### A. Install banner and install toast against the bottom nav (safe-area simulation `--sab` 34px, `--sat` 44px)
 
+Follow-up: the toast positioning defects in sections A/B were fixed and rechecked with controlled events. See [toast/navigation verification](evidence/toast-navigation/task-890-toast-nav-clearance.md) for current measurements and retained screenshots. The tables below preserve the original findings; unrelated failures in this report remain outside that fix.
+
 | Item | Viewport | Measured | Result | Screenshot |
 | --- | --- | --- | --- | --- |
 | Install banner before Install | 320x568 | banner 12,294 to 281,470; nav 477–568; no overlap (7 px clearance) | Pass | mexd1m |
