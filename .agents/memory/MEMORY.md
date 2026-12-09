@@ -62,3 +62,4 @@
 - [Automatic Telegram imports](telegram-import-policy.md) — dedicated-account monitoring, never manual forwarding; imported posts require admin approval before customers see them.
 - [Version 11 workspace choice](version-11-release-separation.md) — develop directly here on main; user abandoned separate branches/workspaces and parallel maintenance.
 - [Incident guidance snapshots](incident-guidance-snapshots.md) — newer events replace old guidance; acknowledge only the exact account-scoped update that successfully loaded.
+- [Computed timestamp decoding](computed-timestamp-decoding.md) — raw SQL timestamp expressions need column decoding or browsers can display UTC events as local-time strings.

@@ -4,6 +4,7 @@ import { AlertTriangle, Bell, ChevronDown, ChevronRight, Newspaper } from "lucid
 import type { AlertUpdate, NewsStory, Service, ServiceAlertWithServices, ServiceUpdate } from "@shared/schema";
 import { dashboardDate } from "@/lib/dashboard-health";
 import { stripHtml } from "@/lib/rich-text";
+import type { dashboardResolutions } from "@/lib/dashboard-activity";
 
 type Props = {
   primary?: ServiceAlertWithServices;
@@ -16,6 +17,8 @@ type Props = {
   unreadNews: Set<string>;
   updatesFeedback?: ReactNode;
   newsFeedback?: ReactNode;
+  resolutions?: ReturnType<typeof dashboardResolutions>;
+  resolutionsFeedback?: ReactNode;
 };
 
 type Entry = {
@@ -56,10 +59,18 @@ function ActivityRow({ entry }: { entry: Entry }) {
 export function DashboardActivity({
   primary, latest, incidentState, updates, news, services,
   unreadUpdates, unreadNews, updatesFeedback, newsFeedback,
+  resolutions = [], resolutionsFeedback,
 }: Props) {
   const names = new Map(services.map(service => [service.id, service.name]));
   const entries: Entry[] = [
-    ...(primary && incidentState === "ready" ? [{
+    ...resolutions.map(({ alert, resolution, date }) => ({
+      key: `incident:${alert.id}`, kind: "incident" as const,
+      label: "Resolved", title: excerpt(alert.title),
+      body: resolution?.message ? excerpt(resolution.message) : "Resolution message unavailable. Open the alert for details.",
+      date, href: `/alerts/${alert.id}${resolution?.updateId ? "?latest=1" : ""}`,
+      testId: `dashboard-resolved-alert-${alert.id}`,
+    })),
+    ...(primary && primary.status !== "resolved" && incidentState === "ready" ? [{
       key: `incident:${primary.id}:${latest?.id ?? "original"}`,
       kind: "incident" as const,
       label: latest ? "Latest update" : "Original report",
@@ -94,7 +105,7 @@ export function DashboardActivity({
       <strong>Latest update unavailable</strong>
       <p>We couldn’t load this incident’s newest update. <Link href={`/alerts/${primary.id}`}>Open the alert for its report and updates.</Link></p>
     </div>}
-    {updatesFeedback}{newsFeedback}
+    {resolutionsFeedback}{updatesFeedback}{newsFeedback}
     <div className="lf-timeline">
       <span className="lf-timeline-rail" aria-hidden="true" />
       {entries.slice(0, 4).map(entry => <ActivityRow key={entry.key} entry={entry} />)}
@@ -103,7 +114,7 @@ export function DashboardActivity({
       <summary className="lf-older">Earlier activity ({entries.length - 4})<ChevronDown size={14} aria-hidden="true" /></summary>
       <div className="lf-timeline">{entries.slice(4).map(entry => <ActivityRow key={entry.key} entry={entry} />)}</div>
     </details>}
-    {!entries.length && !updatesFeedback && !newsFeedback && incidentState !== "loading" && incidentState !== "error" &&
+    {!entries.length && !resolutionsFeedback && !updatesFeedback && !newsFeedback && incidentState !== "loading" && incidentState !== "error" &&
       <p className="lf-feed-feedback">No recent activity to display.</p>}
     <div className="lf-stream-links">
       <Link href="/service-updates" data-testid="link-view-all-service-updates">All service updates<ChevronRight size={14} aria-hidden="true" /></Link>

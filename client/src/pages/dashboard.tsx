@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Activity, AlertTriangle, ArrowRight, Bell, ChevronRight, Clock3, Gift, LifeBuoy, MessageSquare, RefreshCw, Ticket, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
@@ -7,6 +7,9 @@ import type { Service, ServiceAlertWithServices, NewsStory, Ticket as TicketType
 import { useAuth } from "@/lib/auth";
 import { liveQueryOptions } from "@/lib/queryClient";
 import { dashboardHealth, dashboardDate } from "@/lib/dashboard-health";
+import { dashboardResolutions, refreshDashboardActivity } from "@/lib/dashboard-activity";
+import type { AlertResolution } from "@shared/dashboard-activity";
+import { useOptionalGlobalSocket } from "@/contexts/global-socket-context";
 import { serviceStatusMeta, ticketStatusPill } from "@/lib/status-meta";
 import { QueryErrorState } from "@/components/query-error-state";
 import { DashboardActivity } from "@/components/dashboard/dashboard-activity";
@@ -52,6 +55,13 @@ function PromoOffers({ promotions }: { promotions: Promotion[] }) {
 
 export default function Dashboard() {
   const { user, hasPermission } = useAuth();
+  const client = useQueryClient();
+  const socket = useOptionalGlobalSocket();
+  useEffect(() => socket?.subscribe(event => {
+    let message: { type?: string };
+    try { message = JSON.parse(event.data); } catch { return; }
+    if (message && typeof message === "object") refreshDashboardActivity(client, message);
+  }), [socket, client]);
   // Finite freshness and a single, foreground-only backup poll for health.
   // Existing live-sync invalidations still provide immediate updates.
   const servicesQuery = useQuery<Service[]>({ queryKey: ["/api/services"], ...liveQueryOptions, refetchInterval: 60_000 });
@@ -83,6 +93,10 @@ export default function Dashboard() {
   const relevantAlerts = followedIds.size ? allAlerts.filter(alert => alert.serviceIds.some(id => followedIds.has(id))) : allAlerts;
   const health = dashboardHealth(displayServices, relevantAlerts);
   const primary = health.primary;
+  const resolutionsQuery = useQuery<AlertResolution[]>({
+    queryKey: ["/api/alerts", "activity", "resolved"], enabled: !!user, ...liveQueryOptions,
+  });
+  const resolutions = dashboardResolutions(relevantAlerts, resolutionsQuery.data);
   const alertUpdates = useQuery<AlertUpdate[]>({
     queryKey: ["/api/alerts", primary?.id, "updates"],
     enabled: !!primary, ...liveQueryOptions, refetchInterval: 60_000,
@@ -135,6 +149,10 @@ export default function Dashboard() {
 
     <DashboardActivity primary={primary} latest={latestUpdate}
       incidentState={uncertain || !primary ? "hidden" : alertUpdates.isError ? "error" : alertUpdates.isLoading ? "loading" : "ready"}
+      resolutions={resolutions}
+      resolutionsFeedback={resolutionsQuery.isError
+        ? <QueryErrorState error={resolutionsQuery.error} onRetry={() => void resolutionsQuery.refetch()} isRetrying={resolutionsQuery.isFetching} resourceName="alert resolutions" data-testid="error-dashboard-resolutions" className="py-4" />
+        : resolutionsQuery.isLoading ? <p className="lf-feed-feedback" role="status">Loading resolutions…</p> : null}
       updates={updatesQuery.isError ? [] : selectedUpdates} news={newsQuery.isError ? [] : recentNews}
       services={services} unreadUpdates={unreadUpdates} unreadNews={unreadNews}
       updatesFeedback={updatesQuery.isError

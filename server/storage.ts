@@ -91,6 +91,7 @@ import {
 import { db } from "./db";
 import { eq, desc, asc, and, isNull, isNotNull, sql, inArray, gte, lt, ne } from "drizzle-orm";
 import { invalidatePublicStatusCache } from "./public-status-cache";
+import { DASHBOARD_RESOLUTION_LIMIT, type AlertResolution } from "@shared/dashboard-activity";
 
 export type DashboardMetrics = {
   generatedAt: string;
@@ -162,6 +163,7 @@ export interface IStorage {
   deleteAlert(id: string): Promise<void>;
 
   getAlertUpdates(alertId: string): Promise<AlertUpdate[]>;
+  getRecentAlertResolutions(serviceIds: string[]): Promise<AlertResolution[]>;
   createAlertUpdate(update: InsertAlertUpdate): Promise<AlertUpdate>;
   updateAlertUpdate(id: string, data: Partial<{ message: string; imageUrl: string | null }>): Promise<AlertUpdate | undefined>;
   getAlertNotificationRecipientIds(alertId: string): Promise<string[]>;
@@ -688,6 +690,28 @@ export class DatabaseStorage implements IStorage {
 
   async getAlertUpdates(alertId: string): Promise<AlertUpdate[]> {
     return db.select().from(alertUpdates).where(eq(alertUpdates.alertId, alertId)).orderBy(desc(alertUpdates.createdAt));
+  }
+
+  async getRecentAlertResolutions(serviceIds: string[]): Promise<AlertResolution[]> {
+    // Only resolved-status updates can supply a resolution message. Select the
+    // event before limiting so an old report resolved today sorts ahead of news.
+    const resolution = db.selectDistinctOn([alertUpdates.alertId], {
+      alertId: alertUpdates.alertId, updateId: alertUpdates.id,
+      message: alertUpdates.message, createdAt: alertUpdates.createdAt,
+    }).from(alertUpdates).where(eq(alertUpdates.status, "resolved"))
+      .orderBy(alertUpdates.alertId, desc(alertUpdates.createdAt), desc(alertUpdates.id)).as("resolution");
+    const resolvedAt = sql<Date | null>`coalesce(${resolution.createdAt}, ${serviceAlerts.resolvedAt})`
+      .mapWith(serviceAlerts.resolvedAt);
+    return db.select({
+      alertId: serviceAlerts.id, updateId: resolution.updateId,
+      message: resolution.message, resolvedAt,
+    }).from(serviceAlerts).leftJoin(resolution, eq(resolution.alertId, serviceAlerts.id))
+      .where(and(eq(serviceAlerts.status, "resolved"), serviceIds.length
+        ? inArray(serviceAlerts.id, db.select({ id: alertServices.alertId }).from(alertServices)
+          .where(inArray(alertServices.serviceId, serviceIds)))
+        : undefined))
+      .orderBy(sql`${resolvedAt} desc nulls last`, desc(serviceAlerts.id))
+      .limit(DASHBOARD_RESOLUTION_LIMIT);
   }
 
   async createAlertUpdate(update: InsertAlertUpdate): Promise<AlertUpdate> {

@@ -2,6 +2,7 @@ import type { Express, Request, Response, NextFunction } from "express";
 import { type Server, ServerResponse } from "http";
 import { storage } from "./storage";
 import { registerAlertRoutes } from "./alert-routes";
+import { createAlertActivityHandler } from "./alert-activity";
 import { markContentReadSnapshot } from "./content-read-snapshot";
 import { registerAlertDraftRoutes, onMonitorDownCreateDraft, onMonitorUpCreateRecoveryDraft, sweepAlertDrafts } from "./alert-drafts";
 import { canPostInternalNote, parseIsInternalFlag } from "./ticket-internal-notes";
@@ -1881,6 +1882,8 @@ export async function registerRoutes(
     if (!alert) return res.status(404).json({ message: "Alert not found" });
     res.json(alert);
   });
+
+  app.get("/api/alerts/activity/resolved", requireAuth, createAlertActivityHandler(storage));
 
   app.get("/api/alerts/:id/updates", requireAuth, async (req, res) => {
     const updates = await storage.getAlertUpdates(getParam(req, "id"));

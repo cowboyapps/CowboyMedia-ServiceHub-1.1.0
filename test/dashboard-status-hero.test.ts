@@ -99,6 +99,7 @@ const { queryClient } = await import("../client/src/lib/queryClient");
 const { AuthProvider } = await import("../client/src/lib/auth");
 const { setupComponentTestTeardown } = await import("./helpers/component-test-teardown");
 const Dashboard = (await import("../client/src/pages/dashboard")).default;
+const { refreshDashboardActivity } = await import("../client/src/lib/dashboard-activity");
 
 setupComponentTestTeardown({ queryClient, window });
 
@@ -226,6 +227,122 @@ test("followed services select related incidents while the activity feed stays c
     assert.ok(c.container.textContent!.indexOf("Unfollowed information") < c.container.textContent!.indexOf("Followed information"), "newer selected activity appears first");
     assert.ok(Array.from(c.container.querySelectorAll('a[href="/alerts"]')).some(link => link.textContent?.includes("View all")));
   } finally { c.cleanup(); }
+});
+
+test("resolutions survive live refresh and reload, with actual event time and no read writes", async () => {
+  const previousFetch = globalThis.fetch;
+  const writes: string[] = [];
+  globalThis.fetch = (async (input, init) => {
+    if (init?.method && init.method !== "GET") writes.push(String(input));
+    return previousFetch(input, init);
+  }) as typeof fetch;
+  const now = new Date().toISOString();
+  const old = { ...alert("old", "critical", { serviceIds: ["s1"], status: "investigating" }), createdAt: "2020-01-01T00:00:00Z" };
+  const base: RouteTable = {
+    "/api/services": { status: 200, body: [service("s1", "operational")] },
+    "/api/alerts": { status: 200, body: [old] },
+    "/api/alerts/old/updates": { status: 200, body: [{ id: "investigation", message: "Investigating", createdAt: "2020-01-01T00:00:00Z" }] },
+    "/api/alerts/activity/resolved": { status: 200, body: [] },
+  };
+  let c = await mountDashboard(base);
+  try {
+    assert.ok(findByTestId(c.container, "dashboard-latest-alert-update"));
+    routes["/api/alerts"] = { status: 200, body: [{ ...old, status: "resolved", resolvedAt: "2020-01-02T00:00:00Z" }] };
+    routes["/api/alerts/activity/resolved"] = { status: 200, body: [{
+      alertId: "old", updateId: "restored", message: "<p>Connection <strong>restored</strong>.</p>", resolvedAt: now,
+    }] };
+    // Each lifecycle event invalidates the alert prefix, including the batch read.
+    for (const type of ["alert_resolved", "alert_update"]) {
+      await act(async () => { refreshDashboardActivity(queryClient, { type }); });
+      await flushFrames();
+      const row = findByTestId(c.container, "dashboard-resolved-alert-old")!;
+      assert.match(row.textContent!, /Resolved.*Alert old.*Connection restored/s);
+      assert.equal(row.querySelector("time")?.getAttribute("datetime"), now);
+      assert.equal(row.getAttribute("href"), "/alerts/old?latest=1");
+      assert.equal(row.querySelector("strong"), null, "resolution rich text is sanitized to plain text");
+      assert.equal(findByTestId(c.container, "dashboard-latest-alert-update"), null, "one projected entry per alert");
+      assert.match(findByTestId(c.container, "text-active-alerts-count")!.textContent!, /0 active alerts/);
+      assert.match(findByTestId(c.container, "hero-status")!.textContent!, /running normally/);
+    }
+    const persisted = { ...routes };
+    c.cleanup();
+    c = await mountDashboard(persisted);
+    assert.match(findByTestId(c.container, "dashboard-resolved-alert-old")!.textContent!, /Connection restored/);
+    assert.deepEqual(writes, [], "reading resolution activity never marks content read or sends notifications");
+  } finally { c.cleanup(); globalThis.fetch = previousFetch; }
+});
+
+test("multiple resolutions coexist with an active incident and merge chronologically across the four-entry boundary", async () => {
+  const c = await mountDashboard({
+    "/api/services": { status: 200, body: [service("s1", "degraded")] },
+    "/api/alerts": { status: 200, body: [
+      alert("live", "critical", { status: "identified" }),
+      ...["r1", "r2"].map(id => ({ ...alert(id, "critical", { status: "resolved" }), createdAt: "2020-01-01T00:00:00Z" })),
+    ] },
+    "/api/alerts/live/updates": { status: 200, body: [{ id: "u", message: "Current guidance", createdAt: "2026-01-03T00:00:00Z" }] },
+    "/api/alerts/activity/resolved": { status: 200, body: [1, 2].map(i => ({
+      alertId: `r${i}`, updateId: `ru${i}`, message: `Resolution ${i}`, resolvedAt: `2026-01-0${i === 1 ? 5 : 2}T00:00:00Z`,
+    })) },
+    "/api/service-updates": { status: 200, body: [{ id: "s", title: "Service update", serviceId: "s1", createdAt: "2026-01-04T00:00:00Z" }] },
+    "/api/news": { status: 200, body: [{ id: "n", title: "News", content: "Story", createdAt: "2026-01-01T00:00:00Z" }] },
+  });
+  try {
+    const stream = c.container.querySelector(".lf-stream")!;
+    assert.deepEqual([...stream.querySelectorAll(".lf-event")].map(row => row.getAttribute("data-testid")), [
+      "dashboard-resolved-alert-r1", "update-row-s", "dashboard-latest-alert-update", "dashboard-resolved-alert-r2", "news-row-n",
+    ]);
+    assert.equal(stream.querySelector(".lf-timeline")!.querySelectorAll(".lf-event").length, 4);
+    const earlier = stream.querySelector("details")!;
+    assert.equal(earlier.open, false);
+    act(() => earlier.querySelector("summary")!.click());
+    assert.equal(earlier.open, true);
+    assert.match(findByTestId(c.container, "hero-status")!.textContent!, /Alert live/);
+    assert.match(findByTestId(c.container, "text-active-alerts-count")!.textContent!, /1 active alert/);
+  } finally { c.cleanup(); }
+});
+
+test("resolved activity follows service relevance with empty and stale-subscription fallback", async () => {
+  for (const subscribedServices of [["s1"], [], ["deleted"], undefined]) {
+    const c = await mountDashboard({
+      "/api/auth/me": { status: 200, body: { ...USER, subscribedServices } },
+      "/api/services": { status: 200, body: [service("s1", "operational"), service("s2", "operational")] },
+      "/api/alerts": { status: 200, body: ["s1", "s2"].map(id => alert(id, "warning", { status: "resolved", serviceIds: [id] })) },
+      "/api/alerts/activity/resolved": { status: 200, body: ["s1", "s2"].map(id => ({ alertId: id, updateId: null, message: null, resolvedAt: null })) },
+    });
+    try {
+      assert.ok(findByTestId(c.container, "dashboard-resolved-alert-s1"));
+      assert.equal(!!findByTestId(c.container, "dashboard-resolved-alert-s2"), !subscribedServices?.includes("s1"));
+    } finally { c.cleanup(); }
+  }
+});
+
+test("legacy resolutions and failed resolution reads have honest fallbacks without concealing news or service updates", async () => {
+  for (const status of [200, 500]) {
+    const c = await mountDashboard({
+      "/api/services": { status: 500, body: { message: "Health failed" } },
+      "/api/alerts": { status: 200, body: [
+        { ...alert("legacy", "warning", { status: "resolved" }), description: "Investigating original", resolvedAt: null },
+        { ...alert("dated", "warning", { status: "resolved" }), resolvedAt: "2026-01-02T00:00:00Z" },
+      ] },
+      "/api/alerts/activity/resolved": { status, body: status === 500 ? { message: "Timeline failed" } : [
+        { alertId: "legacy", updateId: null, message: null, resolvedAt: null },
+        { alertId: "dated", updateId: null, message: null, resolvedAt: "2026-01-02T00:00:00Z" },
+      ] },
+      "/api/news": { status: 200, body: [{ id: "n", title: "Independent news", content: "Story", createdAt: "2026-01-01T00:00:00Z" }] },
+      "/api/service-updates": { status: 200, body: [{ id: "s", title: "Independent update", serviceId: "s1", createdAt: "2026-01-01T00:00:00Z" }] },
+    });
+    try {
+      if (status === 500) await waitForTestId(c.container, "error-dashboard-resolutions");
+      const legacy = findByTestId(c.container, "dashboard-resolved-alert-legacy")!;
+      assert.match(legacy.textContent!, /Resolved.*Date unavailable.*Resolution message unavailable/s);
+      assert.equal(legacy.querySelector("time"), null);
+      assert.equal(legacy.getAttribute("href"), "/alerts/legacy");
+      assert.doesNotMatch(legacy.textContent!, /Investigating original/);
+      assert.equal(findByTestId(c.container, "dashboard-resolved-alert-dated")!.querySelector("time")!.getAttribute("datetime"), "2026-01-02T00:00:00.000Z");
+      assert.ok(findByTestId(c.container, "news-row-n"));
+      assert.ok(findByTestId(c.container, "update-row-s"));
+    } finally { c.cleanup(); }
+  }
 });
 
 test("empty, unavailable and stale subscription preferences fall back to all-service incident information", async () => {
