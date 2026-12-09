@@ -1,3 +1,4 @@
+- [Dashboard resolution history](dashboard-resolution-history.md) — resolved service alerts must remain in Latest activity, separate from current service-health counts.
 - [Dark and orange branding](dark-orange-brand-direction.md) — permanently dark for everyone; restrained logo-orange accents, not teal; preview dashboard layouts before applying them.
 - [Replit firewall lockfile leak](replit-firewall-lockfile-leak.md) — `package-firewall.replit.local` URLs in package-lock.json kill off-Replit `npm ci` with "Exit handler never called!"; sed them back to registry.npmjs.org.
 - [Required runtime assets](required-runtime-assets.md) — global upload ignores can hide missing branding in Git; verify deployment builds from tracked files, not just the working disk.
