@@ -7,12 +7,13 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
-import { Activity, AlertTriangle, BellRing, BookOpen, Download, LayoutDashboard, MessageSquare, Settings as SettingsIcon, SlidersHorizontal, Sparkles, Users, X } from "lucide-react";
+import { Activity, AlertTriangle, BellRing, BookOpen, Download, LayoutDashboard, MessageSquare, SlidersHorizontal, Sparkles, Users, X } from "lucide-react";
 import { isPushSupported, isSubscribedToPush, subscribeToPush } from "@/lib/push-notifications";
 import { useModalSlot } from "@/lib/modal-queue";
 
 const REPLAY_EVENT = "onboarding:replay";
 const OPEN_NOTIF_PREFS_EVENT = "onboarding:open-notif-prefs";
+const PUSH_CHANGED_EVENT = "onboarding:push-changed";
 
 export function replayOnboardingTour() {
   window.dispatchEvent(new CustomEvent(REPLAY_EVENT));
@@ -23,12 +24,14 @@ export function dispatchOpenNotifPrefs() {
 }
 
 export const ONBOARDING_OPEN_NOTIF_PREFS_EVENT = OPEN_NOTIF_PREFS_EVENT;
+export const ONBOARDING_PUSH_CHANGED_EVENT = PUSH_CHANGED_EVENT;
 
 type TourStep = {
   key: string;
   title: string;
   body: string;
   icon: React.ComponentType<{ className?: string }>;
+  route?: string;
   desktopSelector?: string;
   mobileSelector?: string;
 };
@@ -97,11 +100,12 @@ const STEPS: TourStep[] = [
   },
   {
     key: "settings",
-    title: "Finish setup",
-    body: "Open Settings to enable push notifications and fine-tune your alerts. You'll find your Notification preferences right at the top.",
-    icon: SettingsIcon,
-    desktopSelector: '[data-testid="nav-settings"]',
-    mobileSelector: '[data-testid="button-bottom-nav-more"]',
+    title: "Turn on notifications",
+    body: "Notifications now sit right at the top of Settings. Turn on push notifications here so you never miss service alerts or ticket replies, or choose exactly which alerts you want below.",
+    icon: BellRing,
+    route: "/settings",
+    desktopSelector: '[data-testid="callout-push-notifications"], [data-testid="card-settings-notifications"]',
+    mobileSelector: '[data-testid="callout-push-notifications"], [data-testid="card-settings-notifications"]',
   },
 ];
 
@@ -110,6 +114,15 @@ interface Rect {
   left: number;
   width: number;
   height: number;
+}
+
+function queryPrioritySelector(selector: string): HTMLElement | null {
+  const candidates = selector.split(",").map((s) => s.trim()).filter(Boolean);
+  for (const candidate of candidates) {
+    const match = document.querySelector(candidate) as HTMLElement | null;
+    if (match) return match;
+  }
+  return null;
 }
 
 function useTargetRect(selector: string | undefined, active: boolean): Rect | null {
@@ -122,7 +135,7 @@ function useTargetRect(selector: string | undefined, active: boolean): Rect | nu
     }
     let raf = 0;
     const update = () => {
-      const el = document.querySelector(selector) as HTMLElement | null;
+      const el = queryPrioritySelector(selector);
       if (!el) {
         setRect(null);
         return;
@@ -152,7 +165,7 @@ function useTargetRect(selector: string | undefined, active: boolean): Rect | nu
 export function OnboardingTour() {
   const { user } = useAuth();
   const isMobile = useIsMobile();
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
   const { toast } = useToast();
   const [active, setActive] = useState(false);
   const [pendingActivation, setPendingActivation] = useState(false);
@@ -161,6 +174,7 @@ export function OnboardingTour() {
   const [pushOn, setPushOn] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const autoTriggeredRef = useRef(false);
+  const previousRouteRef = useRef<string | null>(null);
 
   // Claim the modal slot the moment we KNOW we'll show the tour (incl. the
   // 600ms layout-settle delay) so the announcement dialogs
@@ -225,8 +239,19 @@ export function OnboardingTour() {
   const selector = isMobile ? step?.mobileSelector : step?.desktopSelector;
   const rect = useTargetRect(selector, active);
 
+  // Navigate to steps that spotlight an in-page element (e.g. Notifications at the top of Settings).
+  useEffect(() => {
+    if (!active || !step?.route) return;
+    if (location !== step.route) {
+      previousRouteRef.current = location;
+      setLocation(step.route);
+    }
+    window.scrollTo({ top: 0 });
+  }, [active, step?.route, location, setLocation]);
+
   const finish = (markComplete: boolean) => {
     setActive(false);
+    previousRouteRef.current = null;
     if (markComplete && user && !user.onboardingTourCompletedAt) {
       completeMutation.mutate();
     }
@@ -237,12 +262,18 @@ export function OnboardingTour() {
       setStepIndex((i) => i + 1);
     } else {
       finish(true);
-      setLocation("/settings");
+      if (location !== "/settings") setLocation("/settings");
     }
   };
 
   const back = () => {
-    if (stepIndex > 0) setStepIndex((i) => i - 1);
+    if (stepIndex > 0) {
+      if (step?.route && previousRouteRef.current && previousRouteRef.current !== location) {
+        setLocation(previousRouteRef.current);
+        previousRouteRef.current = null;
+      }
+      setStepIndex((i) => i - 1);
+    }
   };
 
   // Keyboard handling.
@@ -274,6 +305,7 @@ export function OnboardingTour() {
       const result = await subscribeToPush();
       setPushOn(result.ok);
       if (result.ok) {
+        window.dispatchEvent(new CustomEvent(PUSH_CHANGED_EVENT));
         toast({ title: "Push notifications enabled" });
       } else {
         toast({
@@ -306,12 +338,13 @@ export function OnboardingTour() {
     const margin = 12;
     const spaceBelow = vh - (rect.top + rect.height);
     const spaceAbove = rect.top;
+    const isBottomTarget = rect.top > vh * 0.55;
     let top: number;
-    if (isMobile) {
-      // Bottom nav is at bottom — always place tooltip above it.
+    if (isMobile && isBottomTarget) {
+      // Bottom nav is at bottom — place tooltip above it.
       top = Math.max(16, rect.top - tooltipH - margin);
     } else if (spaceBelow >= tooltipH + margin || spaceBelow >= spaceAbove) {
-      top = rect.top + rect.height + margin;
+      top = Math.min(rect.top + rect.height + margin, Math.max(16, vh - tooltipH - 16));
     } else {
       top = Math.max(16, rect.top - tooltipH - margin);
     }
@@ -406,7 +439,7 @@ export function OnboardingTour() {
                   data-testid="button-onboarding-enable-push"
                 >
                   <BellRing className="w-4 h-4 mr-1.5" />
-                  {pushOn ? "Push notifications enabled" : pushBusy ? "Enabling..." : "Enable push notifications"}
+                  {pushOn ? "Push notifications are on" : pushBusy ? "Turning on..." : "Turn on notifications"}
                 </Button>
               )}
               <Button

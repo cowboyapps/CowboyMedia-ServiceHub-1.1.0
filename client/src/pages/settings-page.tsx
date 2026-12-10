@@ -18,9 +18,9 @@ import { serverActionErrorMessage } from "@/lib/server-error";
 import { useToast } from "@/hooks/use-toast";
 import { isPushSupported, subscribeToPush, unsubscribeFromPush, isSubscribedToPush } from "@/lib/push-notifications";
 import { Input } from "@/components/ui/input";
-import { User, Mail, Bell, BellOff, Download, Smartphone, CreditCard, SlidersHorizontal, HelpCircle, PlayCircle, Monitor, LogOut, ImagePlus, Trash2, CheckCircle } from "lucide-react";
+import { User, Mail, Bell, BellOff, BellRing, Download, Smartphone, CreditCard, SlidersHorizontal, HelpCircle, PlayCircle, Monitor, LogOut, ImagePlus, Trash2, CheckCircle } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
-import { replayOnboardingTour, ONBOARDING_OPEN_NOTIF_PREFS_EVENT } from "@/components/onboarding-tour";
+import { replayOnboardingTour, ONBOARDING_OPEN_NOTIF_PREFS_EVENT, ONBOARDING_PUSH_CHANGED_EVENT } from "@/components/onboarding-tour";
 import type { Service } from "@shared/schema";
 import { countEnabledGroups, getCategoriesForRole, type AppRole, type NotificationPrefs } from "@shared/notification-categories";
 import { isInQuietHours, type QuietHoursUser } from "@shared/quiet-hours";
@@ -420,8 +420,22 @@ export default function SettingsPage() {
 
   useEffect(() => {
     const onOpen = () => setPrefsDialogOpen(true);
+    const onPushChanged = () => {
+      isSubscribedToPush().then(setPushEnabled);
+    };
     window.addEventListener(ONBOARDING_OPEN_NOTIF_PREFS_EVENT, onOpen);
-    return () => window.removeEventListener(ONBOARDING_OPEN_NOTIF_PREFS_EVENT, onOpen);
+    window.addEventListener(ONBOARDING_PUSH_CHANGED_EVENT, onPushChanged);
+    return () => {
+      window.removeEventListener(ONBOARDING_OPEN_NOTIF_PREFS_EVENT, onOpen);
+      window.removeEventListener(ONBOARDING_PUSH_CHANGED_EVENT, onPushChanged);
+    };
+  }, []);
+
+  // Deep link (/settings#notifications): scroll to the top notifications card.
+  useEffect(() => {
+    if (window.location.hash !== "#notifications") return;
+    const el = document.getElementById("notifications");
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, []);
 
   // Deep link (/settings#services): scroll to the service-selection card once
@@ -586,7 +600,167 @@ export default function SettingsPage() {
     <div className="sh-page sh-v11-account-page sh-v11-settings-page space-y-6 max-w-2xl mx-auto animate-fade-in">
       <PageHeader title="Settings" subtitle="Manage your account and preferences" testId="text-settings-title" />
 
-      <section className="rounded-xl border border-card-border bg-card overflow-hidden">
+      <section
+        id="notifications"
+        className={`rounded-xl border bg-card overflow-hidden scroll-mt-20 ${
+          pushSupported && !pushEnabled ? "border-primary/45 ring-1 ring-primary/20" : "border-card-border"
+        }`}
+        data-testid="card-settings-notifications"
+      >
+        <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-border">
+          <h2 className="text-sm font-semibold flex items-center gap-3">
+            <SectionIcon
+              icon={BellRing}
+              tone={pushSupported && !pushEnabled ? "bg-primary/15 text-primary" : "bg-status-online/10 text-status-online"}
+            />
+            Notifications
+          </h2>
+          {pushSupported && (
+            <Badge
+              variant="secondary"
+              className={
+                pushEnabled
+                  ? "text-[11px] font-medium bg-status-online/15 text-status-online"
+                  : "text-[11px] font-medium bg-primary/15 text-primary"
+              }
+              data-testid="badge-push-status"
+            >
+              {pushEnabled ? "Push On" : "Recommended"}
+            </Badge>
+          )}
+        </div>
+        <div className="p-5 space-y-5">
+          {pushSupported ? (
+            <div
+              className={`rounded-xl border p-4 space-y-3.5 transition-colors ${
+                pushEnabled
+                  ? "border-border bg-background/60"
+                  : "border-primary/35 bg-primary/10"
+              }`}
+              data-testid="callout-push-notifications"
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex items-start gap-3 min-w-0">
+                  <span
+                    className={`mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                      pushEnabled
+                        ? "bg-status-online/10 text-status-online"
+                        : "bg-primary/15 text-primary"
+                    }`}
+                  >
+                    <BellRing className="h-[18px] w-[18px]" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold leading-snug">
+                      {pushEnabled ? "Push notifications are on" : "Turn on push notifications"}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {pushEnabled
+                        ? "This device receives instant alerts for service outages, incident updates, and ticket replies."
+                        : "Get instant alerts on this device for service outages, incident updates, and ticket replies."}
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  checked={pushEnabled}
+                  onCheckedChange={handlePushToggle}
+                  disabled={pushLoading}
+                  aria-label="Turn on push notifications"
+                  data-testid="switch-push-notifications"
+                />
+              </div>
+              {!pushEnabled && (
+                <Button
+                  type="button"
+                  onClick={() => handlePushToggle(true)}
+                  disabled={pushLoading}
+                  className="w-full sm:w-auto"
+                  data-testid="button-enable-push-notifications"
+                >
+                  <BellRing className="w-4 h-4 mr-2" />
+                  {pushLoading ? "Turning on..." : "Turn on notifications"}
+                </Button>
+              )}
+            </div>
+          ) : (
+            <div
+              className="rounded-xl border border-border bg-background/60 p-4 flex items-start gap-3"
+              data-testid="callout-push-notifications"
+            >
+              <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+                <BellOff className="h-[18px] w-[18px]" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold leading-snug">Push notifications on this device</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  Push notifications aren&apos;t available in this browser right now. Add ServiceHub to your Home Screen or use a supported browser to turn them on.
+                </p>
+              </div>
+            </div>
+          )}
+          {pushSupported && pushEnabled && (user?.role === "admin" || user?.role === "master_admin") && (
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium">Send a test notification</p>
+                <p className="text-xs text-muted-foreground">Send a sample push to this device to confirm it&apos;s working</p>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => testPushMutation.mutate()}
+                disabled={testPushMutation.isPending}
+                data-testid="button-send-test-push"
+              >
+                <Bell className="w-4 h-4 mr-1.5" />
+                {testPushMutation.isPending ? "Sending..." : "Send test"}
+              </Button>
+            </div>
+          )}
+          {(() => {
+            const prefs: NotificationPrefs | null | undefined = user?.notificationPrefs;
+            const visible = getCategoriesForRole((user?.role as AppRole) || "customer");
+            const pushSummary = countEnabledGroups(prefs, "push", visible);
+            const emailSummary = countEnabledGroups(prefs, "email", visible);
+            const qhUser = user as QuietHoursUser;
+            const quietActive = isInQuietHours(qhUser);
+            const quietSummary = qhUser?.quietHoursEnabled
+              ? `${qhUser.quietHoursStart || "22:00"}–${qhUser.quietHoursEnd || "07:00"} ${qhUser.quietHoursTimezone || "UTC"}`
+              : "Off";
+            return (
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-1 border-t border-border/60">
+                <div className="min-w-0 pt-3">
+                  <p className="text-sm font-medium">Notification preferences</p>
+                  <p className="text-xs text-muted-foreground">
+                    Push {pushSummary.enabled}/{pushSummary.total} groups · Email {emailSummary.enabled}/{emailSummary.total} groups
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5" data-testid="text-quiet-hours-summary">
+                    Quiet hours: {quietSummary}
+                    {quietActive && (
+                      <span className="ml-1.5 inline-flex items-center rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium" data-testid="badge-settings-quiet-active">
+                        Active now
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleOpenPrefs}
+                  data-testid="button-open-notif-prefs"
+                  className="shrink-0 sm:mt-3"
+                >
+                  <SlidersHorizontal className="w-4 h-4 mr-1.5" /> Manage
+                </Button>
+              </div>
+            );
+          })()}
+        </div>
+      </section>
+
+      <section
+        className="rounded-xl border border-card-border bg-card overflow-hidden"
+        data-testid="card-settings-account-summary"
+      >
         <div className="flex items-center gap-4 p-5">
           <Avatar className="w-16 h-16 ring-1 ring-border shadow-sm">
             {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.fullName} />}
@@ -717,87 +891,6 @@ export default function SettingsPage() {
       </section>
 
       <WhmcsLinkDialog open={whmcsLinkOpen} onOpenChange={setWhmcsLinkOpen} />
-
-      <section className="rounded-xl border border-card-border bg-card overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-          <h2 className="text-sm font-semibold flex items-center gap-3">
-            <SectionIcon icon={Bell} tone="bg-status-online/10 text-status-online" />
-            Notifications
-          </h2>
-        </div>
-        <div className="p-5 space-y-6">
-          {pushSupported && (
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium">Enable Push Notifications</p>
-                <p className="text-xs text-muted-foreground">Master switch for push notifications on this device</p>
-              </div>
-              <Switch
-                checked={pushEnabled}
-                onCheckedChange={handlePushToggle}
-                disabled={pushLoading}
-                data-testid="switch-push-notifications"
-              />
-            </div>
-          )}
-          {pushSupported && pushEnabled && (user?.role === "admin" || user?.role === "master_admin") && (
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-medium">Send a test notification</p>
-                <p className="text-xs text-muted-foreground">Send a sample push to this device to confirm it's working</p>
-              </div>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => testPushMutation.mutate()}
-                disabled={testPushMutation.isPending}
-                data-testid="button-send-test-push"
-              >
-                <Bell className="w-4 h-4 mr-1.5" />
-                {testPushMutation.isPending ? "Sending..." : "Send test"}
-              </Button>
-            </div>
-          )}
-          {(() => {
-            const prefs: NotificationPrefs | null | undefined = user?.notificationPrefs;
-            const visible = getCategoriesForRole((user?.role as AppRole) || "customer");
-            const pushSummary = countEnabledGroups(prefs, "push", visible);
-            const emailSummary = countEnabledGroups(prefs, "email", visible);
-            const qhUser = user as QuietHoursUser;
-            const quietActive = isInQuietHours(qhUser);
-            const quietSummary = qhUser?.quietHoursEnabled
-              ? `${qhUser.quietHoursStart || "22:00"}–${qhUser.quietHoursEnd || "07:00"} ${qhUser.quietHoursTimezone || "UTC"}`
-              : "Off";
-            return (
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium">Notification preferences</p>
-                  <p className="text-xs text-muted-foreground">
-                    Push {pushSummary.enabled}/{pushSummary.total} groups · Email {emailSummary.enabled}/{emailSummary.total} groups
-                  </p>
-                  <p className="text-xs text-muted-foreground mt-0.5" data-testid="text-quiet-hours-summary">
-                    Quiet hours: {quietSummary}
-                    {quietActive && (
-                      <span className="ml-1.5 inline-flex items-center rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium" data-testid="badge-settings-quiet-active">
-                        Active now
-                      </span>
-                    )}
-                  </p>
-                </div>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleOpenPrefs}
-                  data-testid="button-open-notif-prefs"
-                  className="shrink-0"
-                >
-                  <SlidersHorizontal className="w-4 h-4 mr-1.5" /> Manage
-                </Button>
-              </div>
-            );
-          })()}
-        </div>
-      </section>
 
       <section id="services" className="rounded-xl border border-card-border bg-card overflow-hidden" data-testid="card-service-subscriptions">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">

@@ -102,7 +102,7 @@ export function SetupReminderDialog() {
           )}
         </div>
         <DialogFooter className="flex flex-col gap-2 sm:flex-col">
-          <Button className="w-full" data-testid="button-reminder-go-settings" onClick={() => { setShowReminder(false); window.location.href = "/settings"; }}>
+          <Button className="w-full" data-testid="button-reminder-go-settings" onClick={() => { setShowReminder(false); window.location.href = "/settings#notifications"; }}>
             Go to Settings
           </Button>
           <Button variant="outline" className="w-full" data-testid="button-reminder-dismiss" onClick={() => setShowReminder(false)}>

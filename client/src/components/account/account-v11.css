@@ -107,10 +107,10 @@
 .sh-v11-account-page [data-testid^="button-toggle-service-"] > :last-child {
   flex-shrink: 0;
 }
-.sh-v11-settings-page > section:first-of-type > div > :last-child {
+.sh-v11-settings-page [data-testid="card-settings-account-summary"] > div > :last-child {
   min-width: 0;
 }
-.sh-v11-settings-page > section:first-of-type p {
+.sh-v11-settings-page [data-testid="card-settings-account-summary"] p {
   flex-wrap: wrap;
 }
 .sh-v11-account-page [data-testid="card-billing-balance"] p[data-testid] {
