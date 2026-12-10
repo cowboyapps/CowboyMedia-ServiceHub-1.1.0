@@ -79,16 +79,19 @@ export function WelcomeV7Dialog() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) dismiss(); }}>
-      <DialogContent className="sh-v11-app sh-welcome-v7 w-[calc(100vw-2rem)] sm:max-w-md" data-testid="dialog-welcome-v7">
-        <DialogHeader>
+      <DialogContent
+        className="sh-v11-app sh-welcome-v7 w-[calc(100vw-2rem)] sm:max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden"
+        data-testid="dialog-welcome-v7"
+      >
+        <DialogHeader className="min-w-0">
           <div className="flex justify-center mb-2">
             <BrandLogo className="h-12" />
           </div>
-          <DialogTitle className="text-center text-xl" data-testid="text-welcome-v7-title">
+          <DialogTitle className="text-center text-xl break-words" data-testid="text-welcome-v7-title">
             Welcome to CowboyMedia ServiceHub Version {WELCOME_V7_VERSION}
           </DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground" data-testid="text-welcome-v7-body">
+        <p className="text-sm text-muted-foreground break-words" data-testid="text-welcome-v7-body">
           You can now link your ServiceHub account with your CowboyMedia Online
           Account System! This allows you to see important account information
           directly in ServiceHub without having to check two places at once.
@@ -97,11 +100,11 @@ export function WelcomeV7Dialog() {
           head to settings and link your account today! Lots of amazing new
           features on the way soon for ServiceHub, so stay tuned!
         </p>
-        <DialogFooter className="flex flex-col gap-2 sm:flex-col">
-          <Button className="w-full" onClick={goSettings} data-testid="button-welcome-v7-settings">
+        <DialogFooter className="flex flex-col gap-2 sm:flex-col min-w-0">
+          <Button className="w-full whitespace-normal h-auto py-2 text-center" onClick={goSettings} data-testid="button-welcome-v7-settings">
             Link my account in Settings
           </Button>
-          <Button variant="outline" className="w-full" onClick={dismiss} data-testid="button-welcome-v7-dismiss">
+          <Button variant="outline" className="w-full whitespace-normal h-auto py-2" onClick={dismiss} data-testid="button-welcome-v7-dismiss">
             Dismiss
           </Button>
         </DialogFooter>

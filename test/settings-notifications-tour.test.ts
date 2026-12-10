@@ -33,3 +33,26 @@ test("Welcome tour navigates to Settings and spotlights the top notifications op
   assert.match(tour, /isBottomTarget/, "places mobile tooltip below top-of-page targets instead of overlapping");
   assert.match(tour, /ONBOARDING_PUSH_CHANGED_EVENT/, "notifies Settings when push is enabled from the tour");
 });
+
+test("Welcome tour gates keyboard/navigation on modal ownership and respects focused buttons on Enter", () => {
+  const tour = readFileSync("client/src/components/onboarding-tour.tsx", "utf8");
+  assert.match(tour, /if \(!active \|\| !isMine\) return;/, "keyboard handler does not fire while hidden behind another modal");
+  assert.match(tour, /if \(!active \|\| !isMine \|\| !step\?\.route\) return;/, "route navigation waits until tour owns modal slot");
+  assert.match(
+    tour,
+    /target\?\.closest\('button, a, input, textarea, select, \[role="button"\]'\)/,
+    "Enter does not hijack focused buttons like Back or Skip",
+  );
+});
+
+test("Announcement and v7 welcome dialogs stay bounded and wrap cleanly on small phones", () => {
+  const app = readFileSync("client/src/App.tsx", "utf8");
+  const v7 = readFileSync("client/src/components/welcome-v7-dialog.tsx", "utf8");
+
+  assert.match(app, /data-testid="dialog-announcement"/);
+  assert.match(app, /max-h-\[calc\(100dvh-2rem\)\] overflow-y-auto overflow-x-hidden" data-testid="dialog-announcement"/);
+  assert.match(app, /whitespace-normal h-auto py-2 text-center" onClick=\{handleLink\} data-testid="button-announcement-link"/);
+
+  assert.match(v7, /max-h-\[calc\(100dvh-2rem\)\] overflow-y-auto overflow-x-hidden"/);
+  assert.match(v7, /whitespace-normal h-auto py-2 text-center" onClick=\{goSettings\} data-testid="button-welcome-v7-settings"/);
+});

@@ -888,27 +888,27 @@ function AnnouncementPopup() {
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) handleClose(); }}>
-      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-lg max-h-[90vh] overflow-y-auto" data-testid="dialog-announcement">
-        <DialogHeader>
+      <DialogContent className="w-[calc(100vw-2rem)] sm:max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden" data-testid="dialog-announcement">
+        <DialogHeader className="min-w-0">
           <div className="flex justify-center mb-2">
             <BrandLogo className="h-16" />
           </div>
-          <DialogTitle className="text-center text-xl" data-testid="text-announcement-title">Announcement</DialogTitle>
+          <DialogTitle className="text-center text-xl break-words" data-testid="text-announcement-title">Announcement</DialogTitle>
         </DialogHeader>
         <div
-          className="prose prose-sm dark:prose-invert max-w-none"
+          className="prose prose-sm dark:prose-invert max-w-none min-w-0 break-words [overflow-wrap:anywhere] [&_*]:max-w-full"
           dangerouslySetInnerHTML={{ __html: safeHtml }}
           data-testid="text-announcement-body"
         />
-        <DialogFooter className="flex flex-col gap-2 sm:flex-col">
+        <DialogFooter className="flex flex-col gap-2 sm:flex-col min-w-0">
           {current.linkPath && (
-            <Button className="w-full" onClick={handleLink} data-testid="button-announcement-link">
+            <Button className="w-full whitespace-normal h-auto py-2 text-center" onClick={handleLink} data-testid="button-announcement-link">
               {buttonLabel}
             </Button>
           )}
           <Button
             variant={current.linkPath ? "outline" : "default"}
-            className="w-full"
+            className="w-full whitespace-normal h-auto py-2"
             onClick={handleClose}
             data-testid="button-announcement-close"
           >

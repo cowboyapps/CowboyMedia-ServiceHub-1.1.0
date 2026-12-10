@@ -241,13 +241,13 @@ export function OnboardingTour() {
 
   // Navigate to steps that spotlight an in-page element (e.g. Notifications at the top of Settings).
   useEffect(() => {
-    if (!active || !step?.route) return;
+    if (!active || !isMine || !step?.route) return;
     if (location !== step.route) {
       previousRouteRef.current = location;
       setLocation(step.route);
     }
     window.scrollTo({ top: 0 });
-  }, [active, step?.route, location, setLocation]);
+  }, [active, isMine, step?.route, location, setLocation]);
 
   const finish = (markComplete: boolean) => {
     setActive(false);
@@ -276,14 +276,21 @@ export function OnboardingTour() {
     }
   };
 
-  // Keyboard handling.
+  // Keyboard handling — only active when this tour owns the modal slot so
+  // Escape/Enter on another dialog (e.g. WelcomeV7Dialog) never completes a
+  // hidden tour. Also let Enter activate focused buttons (Back, Skip, Close)
+  // instead of hijacking them to advance.
   useEffect(() => {
-    if (!active) return;
+    if (!active || !isMine) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
         finish(true);
       } else if (e.key === "Enter") {
+        const target = (e.target as HTMLElement | null) ?? (document.activeElement as HTMLElement | null);
+        if (target?.closest('button, a, input, textarea, select, [role="button"]')) {
+          return;
+        }
         e.preventDefault();
         advance();
       } else if (e.key === "ArrowLeft") {
