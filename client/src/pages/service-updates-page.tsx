@@ -15,6 +15,7 @@ import { QueryErrorState } from "@/components/query-error-state";
 import { formatDistanceToNow } from "date-fns";
 import type { ServiceUpdate, Service } from "@shared/schema";
 import { groupServiceUpdates, type ServiceUpdateGroup } from "@shared/group-service-updates";
+import { GENERAL_SERVICE_UPDATE_ID, GENERAL_SERVICE_UPDATE_LABEL, resolveServiceUpdateLabel } from "@shared/service-updates";
 import { isHtmlContent, stripHtmlPreserveBreaks } from "@shared/html-text";
 import DOMPurify from "dompurify";
 import { highlightHtml, escapeRegExp } from "@/lib/highlight-html";
@@ -215,7 +216,7 @@ export default function ServiceUpdatesPage() {
   });
 
   const getServiceName = (serviceId: string) => {
-    return services?.find(s => s.id === serviceId)?.name || "Unknown Service";
+    return resolveServiceUpdateLabel(serviceId, id => services?.find(s => s.id === id)?.name);
   };
 
   const isMatureHidden = (update: ServiceUpdate) => {
@@ -253,9 +254,18 @@ export default function ServiceUpdatesPage() {
   }, [updates, serviceFilter, timeRangeMs, trimmedQuery]);
 
   const availableServices = useMemo(() => {
-    if (!services || !updates) return [];
+    if (!updates) return [];
     const ids = new Set(updates.map(u => u.serviceId));
-    return services.filter(s => ids.has(s.id));
+    const list: { id: string; name: string }[] = [];
+    if (ids.has(GENERAL_SERVICE_UPDATE_ID)) {
+      list.push({ id: GENERAL_SERVICE_UPDATE_ID, name: GENERAL_SERVICE_UPDATE_LABEL });
+    }
+    if (services) {
+      for (const s of services) {
+        if (ids.has(s.id)) list.push({ id: s.id, name: s.name });
+      }
+    }
+    return list;
   }, [services, updates]);
 
   const groups = useMemo<Group[]>(() => groupServiceUpdates(filteredUpdates), [filteredUpdates]);

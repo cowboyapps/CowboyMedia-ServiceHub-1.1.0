@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { IncidentInformationFields, emptyIncidentFields, informationPayload } from "@/components/admin/incident-information-fields";
 import { PublishingPreview, PublishingOutcome } from "@/components/admin/publishing-preview";
 import { INCIDENT_STARTERS } from "@shared/incident-information";
+import { GENERAL_SERVICE_UPDATE_ID, GENERAL_SERVICE_UPDATE_LABEL, isGeneralServiceUpdate, resolveServiceUpdateLabel } from "@shared/service-updates";
 import { PostInformation } from "@/components/admin/post-information";
 import { AlertUpdatesList } from "@/components/admin/alert-updates-list";
 import { createAlertSchema, addUpdateSchema, ALERT_ACTIVE_STATUSES, ALERT_STATUS_LABELS, ALERT_SEVERITY_LABELS, ALERT_STATUS_COLORS } from "@/components/admin/alert-posting-contract";
@@ -3856,7 +3857,7 @@ export function ServiceUpdatesTab({ canManage = true }: { canManage?: boolean })
   };
 
   const getServiceName = (serviceId: string) => {
-    return services?.find(s => s.id === serviceId)?.name || "Unknown";
+    return resolveServiceUpdateLabel(serviceId, id => services?.find(s => s.id === id)?.name, "Unknown");
   };
 
   if (isLoading) return <Skeleton className="h-64 w-full" />;
@@ -3891,9 +3892,15 @@ export function ServiceUpdatesTab({ canManage = true }: { canManage?: boolean })
                     <FormControl>
                       <select {...field} value={field.value || ""} data-testid="select-service-update-service" className="flex min-h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                         <option value="" disabled>Select a service</option>
+                        <option value={GENERAL_SERVICE_UPDATE_ID}>{GENERAL_SERVICE_UPDATE_LABEL} (All Users)</option>
                         {services?.map(service => <option key={service.id} value={service.id}>{service.name}</option>)}
                       </select>
                     </FormControl>
+                    {isGeneralServiceUpdate(field.value) && (
+                      <p className="text-xs text-muted-foreground" data-testid="text-general-service-update-hint">
+                        Notifies all customers regardless of their followed services, and posts to Discord, Telegram, and Latest activity.
+                      </p>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )} />

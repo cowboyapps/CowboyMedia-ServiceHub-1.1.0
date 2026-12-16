@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useSearch } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import type { Service } from "@shared/schema";
+import { GENERAL_SERVICE_UPDATE_ID, GENERAL_SERVICE_UPDATE_LABEL } from "@shared/service-updates";
 import type { TelegramChannelOption, TelegramImportStatus, TelegramServiceDraft } from "@shared/telegram-import";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/lib/auth";
@@ -407,7 +408,10 @@ export function TelegramImportPanel({ canManage }: { canManage: boolean }) {
                   <Label htmlFor="telegram-draft-service">Service</Label>
                   <Select value={fields.serviceId} onValueChange={(serviceId) => setFields((current) => ({ ...current, serviceId }))}>
                     <SelectTrigger id="telegram-draft-service" data-testid="select-telegram-draft-service"><SelectValue placeholder="Choose a service" /></SelectTrigger>
-                    <SelectContent>{(servicesQuery.data || []).map((service) => <SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>)}</SelectContent>
+                    <SelectContent>
+                      <SelectItem value={GENERAL_SERVICE_UPDATE_ID}>{GENERAL_SERVICE_UPDATE_LABEL} (All Users)</SelectItem>
+                      {(servicesQuery.data || []).map((service) => <SelectItem key={service.id} value={service.id}>{service.name}</SelectItem>)}
+                    </SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">

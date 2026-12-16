@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { Activity, Bell, RotateCw, Search } from "lucide-react";
 import type { ServiceAlert, ServiceUpdate } from "@shared/schema";
 import { htmlToPlainTextInline } from "@shared/html-text";
+import { isGeneralServiceUpdate } from "@shared/service-updates";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -182,7 +183,9 @@ export function ServiceReferencePickerDialog({
                         {htmlToPlainTextInline(update.description)}
                       </span>
                       <span className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
-                        <span className="rounded-full bg-accent px-2 py-0.5 font-medium text-foreground">Service update</span>
+                        <span className="rounded-full bg-accent px-2 py-0.5 font-medium text-foreground">
+                          {isGeneralServiceUpdate(update.serviceId) ? "General service update" : "Service update"}
+                        </span>
                         <time dateTime={new Date(update.createdAt).toISOString()}>{format(new Date(update.createdAt), "MMM d, yyyy")}</time>
                       </span>
                     </span>

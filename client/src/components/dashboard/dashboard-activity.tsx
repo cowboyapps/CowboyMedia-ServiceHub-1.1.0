@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { AlertTriangle, Bell, ChevronDown, ChevronRight, Newspaper } from "lucide-react";
 import type { AlertUpdate, NewsStory, Service, ServiceAlertWithServices, ServiceUpdate } from "@shared/schema";
+import { GENERAL_SERVICE_UPDATE_LABEL, isGeneralServiceUpdate } from "@shared/service-updates";
 import { dashboardDate } from "@/lib/dashboard-health";
 import { stripHtml } from "@/lib/rich-text";
 import type { dashboardResolutions } from "@/lib/dashboard-activity";
@@ -81,7 +82,9 @@ export function DashboardActivity({
     }] : []),
     ...updates.map(update => ({
       key: `service:${update.id}`, kind: "service" as const,
-      label: `Service update · ${names.get(update.serviceId) ?? "Service"}`,
+      label: isGeneralServiceUpdate(update.serviceId)
+        ? GENERAL_SERVICE_UPDATE_LABEL
+        : `Service update · ${names.get(update.serviceId) ?? "Service"}`,
       title: update.title, body: excerpt(update.description ?? ""),
       date: dashboardDate(update.createdAt),
       href: `/service-updates?highlight=${encodeURIComponent(update.id)}`,

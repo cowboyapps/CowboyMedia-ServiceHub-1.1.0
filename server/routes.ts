@@ -38,6 +38,7 @@ import ConnectPgSimple from "connect-pg-simple";
 import { pool } from "./db";
 import { db } from "./db";
 import { uploadedFiles, newsStories, insertServiceUpdateSchema, insertDownloadSchema, insertUrlMonitorSchema, userNotifications, NEWS_REACTION_EMOJIS, threadMessages, messageThreads } from "@shared/schema";
+import { GENERAL_SERVICE_UPDATE_LABEL, isGeneralServiceUpdate, selectServiceUpdateRecipients } from "@shared/service-updates";
 import { deleteUploadedFileIfUnreferenced, sweepOrphanedUploadedFiles, findMissingUploadReferences } from "./uploaded-file-cleanup";
 import { getErrorMessage, getErrorStatusCode, getErrorName, getErrorCode } from "./error-utils";
 import { stripHtmlPreserveBreaks } from "@shared/html-text";
@@ -3222,28 +3223,30 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
 
   async function announceServiceUpdate(update: Awaited<ReturnType<typeof storage.createServiceUpdate>>, req: Request, silent = false) {
       const { title, serviceId, description } = update;
-      const service = await storage.getService(serviceId);
-      const serviceName = service?.name || "Unknown Service";
+      const isGeneral = isGeneralServiceUpdate(serviceId);
+      const service = isGeneral ? undefined : await storage.getService(serviceId);
+      const serviceName = isGeneral ? GENERAL_SERVICE_UPDATE_LABEL : (service?.name || "Unknown Service");
+      const notificationTitle = isGeneral ? GENERAL_SERVICE_UPDATE_LABEL : `Service Update: ${serviceName}`;
       logActivity("service_update", "service_update_created", { actorId: req.session.userId!, targetId: update.id, targetType: "service_update", summary: `Service update created${silent ? " (silently)" : ""}: ${title} (${serviceName})`, details: JSON.stringify({ title, description, service: serviceName, silent }) });
       broadcast({ type: "new_service_update", update });
       if (silent) return;
 
       const allUsers = await storage.getAllUsers();
-      const subscribedCustomers = allUsers.filter(u => u.role === "customer" && u.subscribedServices?.includes(serviceId));
+      const subscribedCustomers = selectServiceUpdateRecipients(allUsers, serviceId);
       for (const u of subscribedCustomers) {
         const updateWantsPush = customerWantsPush(u, "service_update");
         const updateWantsEmail = !!(u.email && customerWantsEmail(u, "service_update"));
         let updateNotifId: string | null = null;
         if (updateWantsPush || updateWantsEmail) {
           updateNotifId = await createBellNotification(u.id, { type: "service_update", referenceType: "service_update_group", referenceId: serviceId }, {
-            title: `Service Update: ${serviceName}`,
+            title: notificationTitle,
             body: title,
             url: `/service-updates?highlight=${update.id}`,
           });
         }
         if (updateWantsPush) {
           void sendPushToUser(u.id, {
-            title: `Service Update: ${serviceName}`,
+            title: notificationTitle,
             body: title,
             url: `/service-updates?highlight=${update.id}`,
             tag: `service-update-${serviceId}`,
@@ -3307,7 +3310,7 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
   registerTelegramImportRoutes(app, {
     store: telegramImportStore, importer: telegramImporter, master: requireMasterAdmin,
     drafts: requirePermission("service_updates.view", "service_updates.manage"),
-    serviceExists: async id => !!await storage.getService(id),
+    serviceExists: async id => isGeneralServiceUpdate(id) || !!await storage.getService(id),
     published: announceServiceUpdate,
     audit: (actorId, action, targetId) => logActivity("service_update", action, {
       actorId, targetId, targetType: "telegram_draft", summary: action.replace(/_/g, " "),
@@ -3325,7 +3328,7 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
       }
       const { title, serviceId, matureContent } = parsed.data;
       const description = sanitizeRichTextNoImg(parsed.data.description);
-      if (!title.trim() || !stripHtmlPreserveBreaks(description).trim() || !await storage.getService(serviceId)) return res.status(400).json({ message: "A title, message and existing service are required" });
+      if (!title.trim() || !stripHtmlPreserveBreaks(description).trim() || (!isGeneralServiceUpdate(serviceId) && !await storage.getService(serviceId))) return res.status(400).json({ message: "A title, message and existing service are required" });
       res.locals.publishingWriteAttempted = true;
       const update = await storage.createServiceUpdate({ title, description, serviceId, matureContent: matureContent ?? false });
       saved = update;

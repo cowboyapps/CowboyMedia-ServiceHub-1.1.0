@@ -5,6 +5,7 @@ import { Activity, AlertTriangle, ArrowRight, Bell, ChevronRight, Clock3, Gift, 
 import { formatDistanceToNow } from "date-fns";
 import type { Service, ServiceAlertWithServices, NewsStory, Ticket as TicketType, ServiceUpdate, Promotion, AlertUpdate } from "@shared/schema";
 import { useAuth } from "@/lib/auth";
+import { isGeneralServiceUpdate } from "@shared/service-updates";
 import { liveQueryOptions } from "@/lib/queryClient";
 import { dashboardHealth, dashboardDate } from "@/lib/dashboard-health";
 import { dashboardResolutions, refreshDashboardActivity } from "@/lib/dashboard-activity";
@@ -124,7 +125,8 @@ export default function Dashboard() {
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
   const retryStatus = () => { void servicesQuery.refetch(); void alertsQuery.refetch(); };
   const selectedUpdates = [...(updatesQuery.data ?? [])].sort((a, b) =>
-    Number(followedIds.has(b.serviceId)) - Number(followedIds.has(a.serviceId)) ||
+    Number(isGeneralServiceUpdate(b.serviceId) || followedIds.has(b.serviceId)) -
+    Number(isGeneralServiceUpdate(a.serviceId) || followedIds.has(a.serviceId)) ||
     (dashboardDate(b.createdAt)?.getTime() ?? 0) - (dashboardDate(a.createdAt)?.getTime() ?? 0)).slice(0, 3);
   const recentNews = [...(newsQuery.data ?? [])].sort((a, b) =>
     (dashboardDate(b.createdAt)?.getTime() ?? 0) - (dashboardDate(a.createdAt)?.getTime() ?? 0)).slice(0, 3);
