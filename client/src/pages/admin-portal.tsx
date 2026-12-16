@@ -729,8 +729,6 @@ function UsersTab({ canManage = true, initialUserId = null }: { canManage?: bool
                 </div>
               )}
 
-              <WhmcsCustomerPanel userId={detailUser.id} />
-
               {detailUser.role === "customer" && (() => {
                 const prefs: NotificationPrefs | null | undefined = detailUser.notificationPrefs;
                 const ia = countEnabledGroups(prefs, "in_app");
@@ -12279,8 +12277,6 @@ export default function AdminPortal() {
     { key: "error-log", label: "Error Log", icon: Bug, color: "text-red-500", bg: "bg-red-500/10", group: "system" },
     { key: "telegram", label: "Telegram", icon: Send, color: "text-blue-400", bg: "bg-blue-400/10", group: "integrations" },
     { key: "discord", label: "Discord", icon: Hash, color: "text-indigo-400", bg: "bg-indigo-400/10", group: "integrations" },
-    { key: "whmcs", label: "WHMCS Billing", icon: CreditCard, color: "text-emerald-400", bg: "bg-emerald-400/10", group: "integrations" },
-    { key: "billing-dashboard", label: "Billing", icon: Wallet, color: "text-emerald-500", bg: "bg-emerald-500/10", group: "integrations" },
     { key: "business-hours", label: "Business Hours", icon: Clock, color: "text-amber-500", bg: "bg-amber-500/10", group: "system" },
     { key: "support-away", label: "Support Away", icon: Clock, color: "text-orange-500", bg: "bg-orange-500/10", group: "support" },
     { key: "ticket-auto-close", label: "Ticket Auto-Close", icon: Clock, color: "text-blue-500", bg: "bg-blue-500/10", adminOnly: true, group: "support" },
@@ -12362,8 +12358,6 @@ export default function AdminPortal() {
       case "error-log": return <ErrorLogsTab />;
       case "telegram": return <TelegramTab />;
       case "discord": return <DiscordTab />;
-      case "whmcs": return <WhmcsTab />;
-      case "billing-dashboard": return <BillingDashboardTab />;
       case "business-hours": return <BusinessHoursTab />;
       case "support-away": return <SupportAwayTab />;
       case "ticket-auto-close": return <TicketAutoCloseSettingsPanel />;

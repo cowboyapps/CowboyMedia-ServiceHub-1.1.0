@@ -1122,14 +1122,12 @@ function AppContentInner({ user, isLoading, isAdmin, location }: { user: any; is
       <CommandPalette />
       {isAdmin && <TicketTransferPopup />}
       <WelcomeV7Dialog />
-      <WhmcsLinkPrompt />
       <WelcomeDialog />
       <ChangelogPublishPrompt />
       <SetupReminderDialog />
       <PwaInstallBanner />
       <PrivateMessagePopup />
       <AnnouncementPopup />
-      <NewServicePopup />
       <OnboardingTour />
       <AuthenticatedLayout />
     </GlobalSocketProvider>

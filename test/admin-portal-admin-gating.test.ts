@@ -724,9 +724,11 @@ test("section filter matches existing labels and group names without changing th
     assert.equal(window.document.getElementById("admin-section-filter-status")?.textContent, "1 matching section");
 
     await filterSections("INTEGRATIONS");
-    for (const key of ["telegram", "discord", "whmcs", "billing-dashboard"]) {
+    for (const key of ["telegram", "discord"]) {
       assert.ok(has(`tile-admin-${key}`), "group matches retain all permitted group members");
     }
+    assert.equal(has("tile-admin-whmcs"), false, "retired WHMCS setup is removed from the admin menu");
+    assert.equal(has("tile-admin-billing-dashboard"), false, "retired WHMCS billing dashboard is removed from the admin menu");
     assert.equal(has("menu-group-content"), false);
     await filterSections("support email");
     assert.ok(has("tile-admin-email-templates"), "terms can match both the group and section");

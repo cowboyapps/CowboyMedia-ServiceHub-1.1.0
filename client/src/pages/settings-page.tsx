@@ -18,7 +18,7 @@ import { serverActionErrorMessage } from "@/lib/server-error";
 import { useToast } from "@/hooks/use-toast";
 import { isPushSupported, subscribeToPush, unsubscribeFromPush, isSubscribedToPush } from "@/lib/push-notifications";
 import { Input } from "@/components/ui/input";
-import { User, Mail, Bell, BellOff, BellRing, Download, Smartphone, CreditCard, SlidersHorizontal, HelpCircle, PlayCircle, Monitor, LogOut, ImagePlus, Trash2, CheckCircle } from "lucide-react";
+import { User, Mail, Bell, BellOff, BellRing, Download, Smartphone, CreditCard, ExternalLink, SlidersHorizontal, HelpCircle, PlayCircle, Monitor, LogOut, ImagePlus, Trash2 } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { replayOnboardingTour, ONBOARDING_OPEN_NOTIF_PREFS_EVENT, ONBOARDING_PUSH_CHANGED_EVENT } from "@/components/onboarding-tour";
 import type { Service } from "@shared/schema";
@@ -26,7 +26,7 @@ import { countEnabledGroups, getCategoriesForRole, type AppRole, type Notificati
 import { isInQuietHours, type QuietHoursUser } from "@shared/quiet-hours";
 import { NotificationPreferencesDialog } from "@/components/notification-preferences-dialog";
 import { TwoFactorSecurityCard } from "@/components/two-factor-security";
-import { WhmcsLinkDialog } from "@/components/whmcs-link-dialog";
+import { ACCOUNT_PORTAL_URL } from "@/components/billing-migration-notice";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -369,19 +369,6 @@ export default function SettingsPage() {
   const [prefsDialogOpen, setPrefsDialogOpen] = useState(false);
   const [pushPromptOpen, setPushPromptOpen] = useState(false);
   const [enablingPushFromPrompt, setEnablingPushFromPrompt] = useState(false);
-  const [whmcsLinkOpen, setWhmcsLinkOpen] = useState(false);
-
-  const { data: whmcsLinkStatus } = useQuery<{
-    configured: boolean;
-    enabled: boolean;
-    linked: boolean;
-    dismissed: boolean;
-  }>({
-    queryKey: ["/api/whmcs/link/status"],
-    enabled: !!user && user.role === "customer",
-  });
-  const whmcsConfigured = !!whmcsLinkStatus?.configured && !!whmcsLinkStatus?.enabled;
-  const whmcsLinked = !!whmcsLinkStatus?.linked;
 
   const { data: services, isLoading } = useQuery<Service[]>({
     queryKey: ["/api/services"],
@@ -445,23 +432,6 @@ export default function SettingsPage() {
     const el = document.getElementById("services");
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [isLoading]);
-
-  // Deep link (/settings#link-account): scroll to the WHMCS link card and
-  // briefly flash it so the customer sent here from My Services knows why.
-  // Fires once, only after the card has rendered (whmcs status query loaded).
-  const [flashLinkCard, setFlashLinkCard] = useState(false);
-  useEffect(() => {
-    if (window.location.hash !== "#link-account" || !whmcsConfigured) return;
-    const el = document.getElementById("link-account");
-    if (!el) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
-    if (!whmcsLinked && !reducedMotion) {
-      setFlashLinkCard(true);
-      const t = setTimeout(() => setFlashLinkCard(false), 2600);
-      return () => clearTimeout(t);
-    }
-  }, [whmcsConfigured, whmcsLinked]);
 
   const handlePushToggle = async (checked: boolean) => {
     setPushLoading(true);
@@ -834,45 +804,6 @@ export default function SettingsPage() {
         </div>
       </section>
 
-      {whmcsConfigured && (
-        <section
-          id="link-account"
-          className={`rounded-xl border border-card-border bg-card overflow-hidden scroll-mt-20 transition-shadow duration-700 ${
-            flashLinkCard ? "animate-pulse ring-2 ring-primary shadow-lg shadow-primary/20" : ""
-          }`}
-          data-testid="card-whmcs-link"
-        >
-          <div className="flex items-center justify-between px-5 py-4 border-b border-border">
-            <h2 className="text-sm font-semibold flex items-center gap-3">
-              <SectionIcon icon={CreditCard} tone="bg-primary/10 text-primary" />
-              {whmcsLinked ? "Account linked" : "Link your account"}
-            </h2>
-          </div>
-          <div className="p-5 space-y-4">
-            {whmcsLinked ? (
-              <div
-                className="flex items-center gap-2 text-sm text-green-600 dark:text-green-500"
-                data-testid="status-whmcs-linked"
-              >
-                <CheckCircle className="w-4 h-4 shrink-0" />
-                <span>Your billing account is connected. Your invoices and payments appear below.</span>
-              </div>
-            ) : (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  Connect your account management profile to view your invoices, payments, services, and
-                  reminders right here in the app.
-                </p>
-                <Button onClick={() => setWhmcsLinkOpen(true)} data-testid="button-open-whmcs-link">
-                  <CreditCard className="w-4 h-4 mr-2" />
-                  Link your account
-                </Button>
-              </>
-            )}
-          </div>
-        </section>
-      )}
-
       <section className="rounded-xl border border-card-border bg-card overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
           <h2 className="text-sm font-semibold flex items-center gap-3">
@@ -880,17 +811,19 @@ export default function SettingsPage() {
             Billing &amp; Invoices
           </h2>
         </div>
-        <div className="p-5">
-          <Link href="/billing" data-testid="button-online-account" className="inline-block">
-            <Button>
+        <div className="p-5 space-y-3">
+          <p className="text-sm text-muted-foreground">
+            We are currently in the process of integrating with our new billing system. Access your account online for now.
+          </p>
+          <Button asChild data-testid="button-online-account">
+            <a href={ACCOUNT_PORTAL_URL} target="_blank" rel="noopener noreferrer">
               <CreditCard className="w-4 h-4 mr-2" />
-              View billing &amp; invoices
-            </Button>
-          </Link>
+              Access your account
+              <ExternalLink className="w-3.5 h-3.5 ml-2" />
+            </a>
+          </Button>
         </div>
       </section>
-
-      <WhmcsLinkDialog open={whmcsLinkOpen} onOpenChange={setWhmcsLinkOpen} />
 
       <section id="services" className="rounded-xl border border-card-border bg-card overflow-hidden" data-testid="card-service-subscriptions">
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">

@@ -277,9 +277,10 @@ void (async () => {
   const { startErrorAlerter } = await import("./error-alerter");
   startErrorAlerter();
 
-  // Notify customers (push + email) when one of their mirrored WHMCS billing
-  // tickets gets a staff reply. Polls linked customers; no-ops when WHMCS is
-  // unconfigured/disabled. De-dupes via a per-ticket server-side marker.
+  // WHMCS integration has been retired while migrating to StreamExec.
+  // Keep background pollers disabled so the server never queries a retired WHMCS host.
+  const WHMCS_POLLERS_ENABLED = false;
+  if (WHMCS_POLLERS_ENABLED) {
   startWhmcsTicketNotifier({
     getConfig: async () => {
       const settings = await storage.getWhmcsSettings();
@@ -718,6 +719,7 @@ void (async () => {
       });
     },
   });
+  }
 
   async function pruneOldErrorLogs() {
     try {

@@ -64,3 +64,4 @@
 - [Version 11 workspace choice](version-11-release-separation.md) — develop directly here on main; user abandoned separate branches/workspaces and parallel maintenance.
 - [Incident guidance snapshots](incident-guidance-snapshots.md) — newer events replace old guidance; acknowledge only the exact account-scoped update that successfully loaded.
 - [Computed timestamp decoding](computed-timestamp-decoding.md) — raw SQL timestamp expressions need column decoding or browsers can display UTC events as local-time strings.
+- [StreamExec billing transition](streamexec-billing-transition.md) — WHMCS is retired (do not re-enable/poll); StreamExec is the replacement, with https://login.cowboymedia.net as the interim customer account portal.
