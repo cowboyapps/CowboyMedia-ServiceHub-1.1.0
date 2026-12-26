@@ -22,6 +22,7 @@ import { searchCommunityMessages, getCommunityPin, setCommunityPin, clearCommuni
 import { stripChatFormatting } from "@shared/chat-markdown";
 import { resolveKbAttachmentForSender } from "./message-attachments";
 import { getParam } from "./http-params";
+import { describeFetchFailure } from "./monitor-error";
 import { createAdminSectionPinsHandlers } from "./admin-section-pins";
 import { adminSectionPinsStore } from "./admin-section-pins-storage";
 import {
@@ -8434,7 +8435,7 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
       if (getErrorName(err) === "AbortError") {
         failureReason = `Timeout after ${monitor.timeoutSeconds}s`;
       } else {
-        failureReason = getErrorMessage(err) || "Connection failed";
+        failureReason = describeFetchFailure(err);
       }
     }
 
