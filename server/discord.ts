@@ -1,5 +1,6 @@
 import { storage } from "./storage";
 import { logError } from "./error-log";
+import { recordChannelDelivery } from "./channel-delivery-log";
 import { stripHtmlPreserveBreaks } from "@shared/html-text";
 import { alertSeverityLabel } from "@shared/severity";
 
@@ -82,6 +83,20 @@ async function postToDiscord(webhookUrl: string, payload: DiscordPayload): Promi
 export type DiscordCategory = "alert" | "service_update" | "news";
 
 export async function sendDiscordMessage(payload: DiscordPayload, category?: DiscordCategory, overrideWebhookUrl?: string | null): Promise<{ ok: boolean; error?: string }> {
+  // Uncategorised sends are internal ops messages, not customer-facing posts.
+  if (!category) return deliverDiscordMessage(payload, category, overrideWebhookUrl);
+  const title = payload.embeds?.[0]?.title || payload.content || "Untitled";
+  try {
+    const result = await deliverDiscordMessage(payload, category, overrideWebhookUrl);
+    recordChannelDelivery("Discord", category, title, result);
+    return result;
+  } catch (e) {
+    recordChannelDelivery("Discord", category, title, { ok: false, error: e instanceof Error ? e.message : String(e) });
+    throw e;
+  }
+}
+
+async function deliverDiscordMessage(payload: DiscordPayload, category?: DiscordCategory, overrideWebhookUrl?: string | null): Promise<{ ok: boolean; error?: string }> {
   const settings = await storage.getDiscordSettings();
   if (!settings || !settings.enabled) return { ok: false, error: "Discord notifications disabled" };
   if (category === "alert" && settings.sendAlerts === false) return { ok: false, error: "Alerts disabled for Discord" };

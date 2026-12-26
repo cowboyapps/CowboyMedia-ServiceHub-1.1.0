@@ -4942,6 +4942,7 @@ const LOG_CATEGORY_CONFIG: Record<string, { label: string; color: string; icon: 
   news: { label: "News", color: "bg-purple-500/10 text-purple-500", icon: Newspaper },
   service_update: { label: "Service Update", color: "bg-primary/10 text-primary", icon: RefreshCw },
   report: { label: "Report", color: "bg-primary/10 text-primary", icon: FileText },
+  channel_post: { label: "Discord & Telegram", color: "bg-blue-500/10 text-blue-500", icon: Send },
   error_log: { label: "Error Log", color: "bg-red-500/10 text-red-500", icon: AlertTriangle },
 };
 

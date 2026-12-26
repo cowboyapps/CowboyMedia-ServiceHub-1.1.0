@@ -1,5 +1,6 @@
 import { storage } from "./storage";
 import { logError } from "./error-log";
+import { recordChannelDelivery } from "./channel-delivery-log";
 import { stripHtmlPreserveBreaks } from "@shared/html-text";
 import { alertSeverityLabel } from "@shared/severity";
 
@@ -47,6 +48,20 @@ async function postToTelegram(chatId: string, text: string): Promise<{ ok: boole
 export type TelegramCategory = "alert" | "service_update" | "news";
 
 export async function sendTelegramMessage(text: string, category?: TelegramCategory): Promise<{ ok: boolean; error?: string }> {
+  if (!category) return deliverTelegramMessage(text, category);
+  // The first lines carry the heading and title; strip the HTML for the log.
+  const title = text.replace(/<[^>]+>/g, "").split("\n").filter((line) => line.trim()).slice(0, 2).join(" · ");
+  try {
+    const result = await deliverTelegramMessage(text, category);
+    recordChannelDelivery("Telegram", category, title, result);
+    return result;
+  } catch (e) {
+    recordChannelDelivery("Telegram", category, title, { ok: false, error: e instanceof Error ? e.message : String(e) });
+    throw e;
+  }
+}
+
+async function deliverTelegramMessage(text: string, category?: TelegramCategory): Promise<{ ok: boolean; error?: string }> {
   const settings = await storage.getTelegramSettings();
   if (!settings || !settings.enabled) return { ok: false, error: "Telegram notifications disabled" };
   if (!settings.chatId) return { ok: false, error: "No chat ID configured" };
