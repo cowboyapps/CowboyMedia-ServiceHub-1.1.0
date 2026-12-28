@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { BrandLogo } from "@/components/brand-logo";
 import { useModalSlot } from "@/lib/modal-queue";
 
+// Off until StreamExec has been fully tested: customers should not be pointed
+// to My Services yet.
+const ANNOUNCE_CONNECT: boolean = false;
+
 // Only CURRENT customers (accounts that existed when this announcement
 // shipped) should see it — new sign-ups after this point never do. We gate on
 // account creation time rather than the dismissal column, since a brand-new
@@ -30,7 +34,7 @@ export function WelcomeV7Dialog() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (resolved) return;
+    if (!ANNOUNCE_CONNECT || resolved) return;
     if (!user) return;
     if (user.role !== "customer") return;
     if (user.welcomeV7DismissedAt) return;
