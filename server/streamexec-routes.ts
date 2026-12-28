@@ -8,6 +8,8 @@ import type { StreamexecStore } from "./streamexec-store";
 
 export interface StreamexecDeps {
   store: StreamexecStore;
+  /** Whether this user may use StreamExec yet; everyone else sees it as not set up. */
+  canUse: (userId: string) => Promise<boolean>;
   call?: StreamexecCall;
   config?: () => StreamexecConfig | null;
 }
@@ -20,7 +22,8 @@ const isNotLinked = (r: StreamexecResponse) => r.status === 401 && hasError(r, "
 
 export function registerStreamexecRoutes(app: Express, requireAuth: RequestHandler, deps: StreamexecDeps) {
   const call = deps.call ?? callStreamexec;
-  const config = deps.config ?? streamexecConfig;
+  const baseConfig = deps.config ?? streamexecConfig;
+  const configFor = async (userId: string) => ((await deps.canUse(userId)) ? baseConfig() : null);
   const { store } = deps;
   let signInOffUntil = 0;
 
@@ -28,7 +31,7 @@ export function registerStreamexecRoutes(app: Express, requireAuth: RequestHandl
 
   async function read(req: Request, res: Response, path: string, key: "services" | "invoices") {
     res.set("Cache-Control", "no-store");
-    const cfg = config();
+    const cfg = await configFor(req.session.userId!);
     if (!cfg) return res.json({ state: "unconfigured" });
     const userId = req.session.userId!;
     const linkKey = (await store.get(userId))?.linkKey;
@@ -60,13 +63,13 @@ export function registerStreamexecRoutes(app: Express, requireAuth: RequestHandl
 
   app.get("/api/streamexec/status", requireAuth, handle(async (req, res) => {
     const row = await store.get(req.session.userId!);
-    res.json({ configured: !!config(), connected: !!row?.linkKey });
+    res.json({ configured: !!(await configFor(req.session.userId!)), connected: !!row?.linkKey });
   }));
   app.get("/api/streamexec/services", requireAuth, handle((req, res) => read(req, res, "/api/connect/services", "services")));
   app.get("/api/streamexec/invoices", requireAuth, handle((req, res) => read(req, res, "/api/connect/invoices", "invoices")));
 
   app.post("/api/streamexec/connect", requireAuth, handle(async (req, res) => {
-    const cfg = config();
+    const cfg = await configFor(req.session.userId!);
     if (!cfg) return res.status(503).json({ message: "Account connection isn't available yet." });
     const state = randomBytes(32).toString("hex");
     await store.save(req.session.userId!, { connectState: state, connectStateExpiresAt: new Date(Date.now() + STATE_TTL_MS) });
@@ -74,7 +77,7 @@ export function registerStreamexecRoutes(app: Express, requireAuth: RequestHandl
   }));
 
   app.post("/api/streamexec/callback", requireAuth, handle(async (req, res) => {
-    const cfg = config();
+    const cfg = await configFor(req.session.userId!);
     if (!cfg) return res.json({ result: "unavailable" });
     const userId = req.session.userId!;
     const { state, code, error } = req.body ?? {};
@@ -100,7 +103,7 @@ export function registerStreamexecRoutes(app: Express, requireAuth: RequestHandl
 
   app.post("/api/streamexec/sign-in", requireAuth, handle(async (req, res) => {
     res.set("Cache-Control", "no-store");
-    const cfg = config();
+    const cfg = await configFor(req.session.userId!);
     if (!cfg) return res.json({ result: "unavailable" });
     const { to, invoiceId } = req.body ?? {};
     let body: Record<string, string>;
