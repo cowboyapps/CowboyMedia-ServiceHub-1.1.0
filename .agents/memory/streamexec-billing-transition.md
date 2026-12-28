@@ -14,3 +14,5 @@ WHMCS is no longer in use and must not be re-enabled, polled, or surfaced in Adm
 **Why email linking avoids the profile email:** ServiceHub signup never confirms addresses, so only an address tied to the existing WHMCS link may be sent to StreamExec.
 
 **How to apply:** The return address is the production domain, so a real connection can only be tested live; the production env file needs the secret separately from Replit Secrets.
+
+The user reconfirmed that WHMCS is not used at all: new StreamExec work must not call it, even for one-off lookups.

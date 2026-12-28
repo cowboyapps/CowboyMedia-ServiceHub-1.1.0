@@ -9,8 +9,6 @@ import type { StreamexecStore } from "./streamexec-store";
 export interface StreamexecDeps {
   store: StreamexecStore;
   getUser: (id: string) => Promise<{ whmcsClientId?: number | null; whmcsLinkedAt?: Date | null } | undefined>;
-  /** The email WHMCS holds for this client, or null if WHMCS cannot answer. */
-  getWhmcsEmail: (clientId: number) => Promise<string | null>;
   call?: StreamexecCall;
   config?: () => StreamexecConfig | null;
 }
@@ -36,15 +34,12 @@ export function registerStreamexecRoutes(app: Express, requireAuth: RequestHandl
     if (row?.emailLinkTriedAt && Date.now() - row.emailLinkTriedAt.getTime() < EMAIL_RETRY_MS) return;
     const user = await deps.getUser(userId);
     if (!user?.whmcsClientId) return;
-    // Never the ServiceHub profile email: signup does not confirm it.
-    const email =
-      (user.whmcsLinkedAt ? await store.provenWhmcsEmail(userId, user.whmcsClientId, user.whmcsLinkedAt) : null) ??
-      (await deps.getWhmcsEmail(user.whmcsClientId));
-    if (!email) {
-      // Don't make every page load wait on a WHMCS that can't answer.
-      await store.save(userId, { emailLinkTriedAt: new Date() });
-      return;
-    }
+    // Never the ServiceHub profile email: signup does not confirm it. Only an
+    // address already stored from a confirmed WHMCS link is used.
+    const email = user.whmcsLinkedAt
+      ? await store.provenWhmcsEmail(userId, user.whmcsClientId, user.whmcsLinkedAt)
+      : null;
+    if (!email) return;
     const result = await call("/api/connect/link-by-email", {
       body: { client_id: cfg.appId, client_secret: cfg.appSecret, email },
     });

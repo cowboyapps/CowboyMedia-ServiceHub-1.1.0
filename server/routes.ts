@@ -6996,11 +6996,6 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
   registerStreamexecRoutes(app, requireAuth, {
     store: streamexecStore,
     getUser: (id) => storage.getUser(id),
-    // One read-only lookup, used only to link an existing WHMCS customer.
-    getWhmcsEmail: async (clientId) => {
-      const found = await getWhmcsClientById(clientId);
-      return found.ok ? (found.client?.email || null) : null;
-    },
   });
 
   // Customer self-view: load + save the logged-in user's OWN linked WHMCS

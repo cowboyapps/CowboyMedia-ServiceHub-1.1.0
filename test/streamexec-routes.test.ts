@@ -28,7 +28,6 @@ async function setup(replies: Record<string, { status: number; data: any }>, opt
     store, call,
     config: () => ({ appId: "app", appSecret: "topsecret" }),
     getUser: async () => options.user,
-    getWhmcsEmail: async () => "whmcs@example.com",
   });
   const server = app.listen(0);
   const port = (server.address() as any).port;
@@ -71,21 +70,22 @@ test("not_linked deletes the key; other 401s keep it", async () => {
   await badSecret.close();
 });
 
-test("an existing WHMCS customer is linked by the confirmed email", async () => {
-  for (const [proven, expected] of [["proven@example.com", "proven@example.com"], [null, "whmcs@example.com"]]) {
+test("only a stored, confirmed email is used to link", async () => {
+  for (const proven of ["proven@example.com", null]) {
     const t = await setup(
       { "/api/connect/link-by-email": { status: 200, data: { link_key: "shl_e" } }, "/api/connect/services": services },
       { user: { whmcsClientId: 5, whmcsLinkedAt: new Date() }, proven },
     );
-    assert.equal((await t.request("services")).state, "ok");
-    assert.equal((t.calls[0].options.body as any).email, expected);
+    assert.equal((await t.request("services")).state, proven ? "ok" : "disconnected");
+    if (proven) assert.equal((t.calls[0].options.body as any).email, proven);
+    else assert.equal(t.calls.length, 0);
     await t.close();
   }
 });
 
 test("409 and 404 fall back to Connect without retrying, and unlinked users are not sent", async () => {
   for (const status of [409, 404]) {
-    const t = await setup({ "/api/connect/link-by-email": { status, data: {} } }, { user: { whmcsClientId: 5 } });
+    const t = await setup({ "/api/connect/link-by-email": { status, data: {} } }, { user: { whmcsClientId: 5, whmcsLinkedAt: new Date() }, proven: "a@example.com" });
     assert.equal((await t.request("services")).state, "disconnected");
     assert.equal((await t.request("invoices")).state, "disconnected");
     assert.equal(t.calls.length, 1);
