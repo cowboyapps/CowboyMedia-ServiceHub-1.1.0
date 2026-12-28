@@ -9,7 +9,7 @@ export interface StreamexecReturn {
 }
 
 if (typeof window !== "undefined" && window.location?.pathname === "/") {
-  const params = new URLSearchParams(window.location.search);
+  const params = new URL(window.location.href).searchParams;
   const state = params.get("state");
   const code = params.get("code");
   const error = params.get("error");
