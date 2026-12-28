@@ -1,0 +1,1 @@
+ALTER TABLE "streamexec_links" ADD COLUMN "announcement_dismissed_at" timestamp;

@@ -40,6 +40,9 @@ interface Payload {
   invoices?: Invoice[];
 }
 
+export const INVITE_NOTE =
+  "Before you can connect, you must have already created your billing account using the email invite you received.";
+
 const CYCLES: Record<string, string> = {
   monthly: "Monthly", quarterly: "Quarterly", semiannual: "Semiannual", annual: "Annual", trial: "Trial",
 };
@@ -133,6 +136,7 @@ function Gate({ data, isLoading, children }: { data?: Payload; isLoading: boolea
             ? "Too many requests. Wait a minute and try again."
             : "We couldn't load your account right now. Please try again in a few minutes."}
       </p>
+      {disconnected && <p className="text-sm font-medium" data-testid="text-invite-note">{INVITE_NOTE}</p>}
       {disconnected ? <ConnectAccountButton /> : <Button variant="outline" onClick={() => void refresh()}>Try again</Button>}
     </section>
   );

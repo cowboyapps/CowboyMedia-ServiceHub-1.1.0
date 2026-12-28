@@ -75,6 +75,7 @@ import { ServicesPickerWizard } from "@/pages/services-picker-wizard";
 import { ChangelogPublishPrompt } from "@/components/changelog-publish-prompt";
 import { WelcomeV7Dialog } from "@/components/welcome-v7-dialog";
 import { SetupReminderDialog } from "@/components/setup-reminder-dialog";
+import { StreamexecAnnouncement } from "@/components/streamexec-announcement";
 import { StreamexecReturnHandler } from "@/components/streamexec-return-handler";
 import { PrivateMessagePopup } from "@/components/private-message-popup";
 import { useModalSlot } from "@/lib/modal-queue";
@@ -1124,6 +1125,7 @@ function AppContentInner({ user, isLoading, isAdmin, location }: { user: any; is
       <CommandPalette />
       {isAdmin && <TicketTransferPopup />}
       <StreamexecReturnHandler />
+      <StreamexecAnnouncement />
       <WelcomeV7Dialog />
       <WelcomeDialog />
       <ChangelogPublishPrompt />

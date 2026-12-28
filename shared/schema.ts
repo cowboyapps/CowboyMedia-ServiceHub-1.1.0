@@ -84,6 +84,8 @@ export const streamexecLinks = pgTable("streamexec_links", {
   linkedAt: timestamp("linked_at"),
   connectState: text("connect_state"),
   connectStateExpiresAt: timestamp("connect_state_expires_at"),
+  // When the user closed the one-time "you can now connect" popup.
+  announcementDismissedAt: timestamp("announcement_dismissed_at"),
 });
 
 export type StreamexecLink = typeof streamexecLinks.$inferSelect;

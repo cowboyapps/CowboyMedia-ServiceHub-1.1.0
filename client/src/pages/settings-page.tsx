@@ -27,7 +27,7 @@ import { isInQuietHours, type QuietHoursUser } from "@shared/quiet-hours";
 import { NotificationPreferencesDialog } from "@/components/notification-preferences-dialog";
 import { TwoFactorSecurityCard } from "@/components/two-factor-security";
 import { ACCOUNT_PORTAL_URL } from "@/components/billing-migration-notice";
-import { ConnectAccountButton } from "@/components/streamexec";
+import { ConnectAccountButton, INVITE_NOTE } from "@/components/streamexec";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -60,6 +60,7 @@ function BillingConnection() {
         <p className="text-sm text-muted-foreground">
           {data.connected ? "Your billing account is connected." : "Connect your billing account to see your services and invoices."}
         </p>
+        {!data.connected && <p className="text-sm font-medium">{INVITE_NOTE}</p>}
         {data.connected ? (
           <Button asChild variant="outline"><Link href="/my-services">View My Services</Link></Button>
         ) : (

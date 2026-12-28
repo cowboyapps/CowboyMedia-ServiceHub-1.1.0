@@ -6,7 +6,7 @@ import type { StreamexecStore } from "../server/streamexec-store";
 import type { StreamexecCall } from "../server/streamexec";
 import { isSensitiveBodyPath } from "../server/request-log";
 
-async function setup(replies: Record<string, { status: number; data: any }>, options: { row?: any; blocked?: boolean } = {}) {
+async function setup(replies: Record<string, { status: number; data: any }>, options: { row?: any } = {}) {
   const rows = new Map<string, any>();
   if (options.row) rows.set("u1", { userId: "u1", ...options.row });
   const calls: { path: string; options: any }[] = [];
@@ -24,7 +24,6 @@ async function setup(replies: Record<string, { status: number; data: any }>, opt
   app.use((req, _res, next) => { (req as any).session = { userId: "u1" }; next(); });
   registerStreamexecRoutes(app, (_req, _res, next) => next(), {
     store, call,
-    canUse: async () => !options.blocked,
     config: () => ({ appId: "app", appSecret: "topsecret" }),
   });
   const server = app.listen(0);
@@ -89,16 +88,15 @@ test("sign-in returns a one-time url, handles not_joined, and hides buttons when
   await t.close();
 });
 
-test("during admin-only testing, others see it as not set up and nothing is sent", async () => {
-  const t = await setup({}, { blocked: true, row: { linkKey: "shl_a" } });
-  assert.equal((await t.request("services")).state, "unconfigured");
-  assert.equal((await t.request("invoices")).state, "unconfigured");
-  assert.equal((await t.request("status")).configured, false);
-  assert.equal((await t.request("callback", { state: "s", code: "c" })).result, "unavailable");
-  assert.equal((await t.request("sign-in", { to: "order" })).result, "unavailable");
-  assert.ok((await t.request("connect", {})).message);
-  assert.equal(t.calls.length, 0);
+test("the connect popup shows once, and only to unconnected users", async () => {
+  const t = await setup({});
+  assert.equal((await t.request("status")).announce, true);
+  await t.request("announcement/dismiss", {});
+  assert.equal((await t.request("status")).announce, false);
   await t.close();
+  const connected = await setup({}, { row: { linkKey: "shl_a" } });
+  assert.equal((await connected.request("status")).announce, false);
+  await connected.close();
 });
 
 test("StreamExec response bodies are never logged", () => {

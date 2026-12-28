@@ -78,7 +78,6 @@ import { createBillingCacheInvalidator } from "./billing-cache-invalidation";
 import { createMyServicesHandler } from "./whmcs-services-route";
 import { registerStreamexecRoutes } from "./streamexec-routes";
 import { streamexecStore } from "./streamexec-store";
-import { isStaffRole } from "./roles";
 import { createListProductDnsHandler, createSetProductDnsHandler } from "./whmcs-product-dns-route";
 import { createAdminBillingHandler } from "./whmcs-admin-billing-route";
 import { createCustomerInvoiceDetailHandler, createAdminInvoiceDetailHandler } from "./whmcs-invoice-detail-route";
@@ -6996,9 +6995,6 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
 
   registerStreamexecRoutes(app, requireAuth, {
     store: streamexecStore,
-    // Admin-only test mode until StreamExec is confirmed working on the live
-    // site. To open it to everyone, make this always return true.
-    canUse: async (id) => isStaffRole((await storage.getUser(id))?.role),
   });
 
   // Customer self-view: load + save the logged-in user's OWN linked WHMCS
