@@ -1,3 +1,4 @@
+import "@/lib/streamexec-return";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { lazyPage } from "@/components/lazy-page";
 import { flushSync } from "react-dom";
@@ -74,6 +75,7 @@ import { ServicesPickerWizard } from "@/pages/services-picker-wizard";
 import { ChangelogPublishPrompt } from "@/components/changelog-publish-prompt";
 import { WelcomeV7Dialog } from "@/components/welcome-v7-dialog";
 import { SetupReminderDialog } from "@/components/setup-reminder-dialog";
+import { StreamexecReturnHandler } from "@/components/streamexec-return-handler";
 import { PrivateMessagePopup } from "@/components/private-message-popup";
 import { useModalSlot } from "@/lib/modal-queue";
 
@@ -1121,6 +1123,7 @@ function AppContentInner({ user, isLoading, isAdmin, location }: { user: any; is
       <BroadcastAlertPopup />
       <CommandPalette />
       {isAdmin && <TicketTransferPopup />}
+      <StreamexecReturnHandler />
       <WelcomeV7Dialog />
       <WelcomeDialog />
       <ChangelogPublishPrompt />

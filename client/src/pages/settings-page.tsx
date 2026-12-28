@@ -27,6 +27,7 @@ import { isInQuietHours, type QuietHoursUser } from "@shared/quiet-hours";
 import { NotificationPreferencesDialog } from "@/components/notification-preferences-dialog";
 import { TwoFactorSecurityCard } from "@/components/two-factor-security";
 import { ACCOUNT_PORTAL_URL } from "@/components/billing-migration-notice";
+import { ConnectAccountButton } from "@/components/streamexec";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -50,6 +51,38 @@ type SessionRow = {
   expire: string | null;
   current: boolean;
 };
+
+function BillingConnection() {
+  const { data } = useQuery<{ configured: boolean; connected: boolean }>({ queryKey: ["/api/streamexec/status"] });
+  if (data?.configured) {
+    return (
+      <div className="p-5 space-y-3">
+        <p className="text-sm text-muted-foreground">
+          {data.connected ? "Your billing account is connected." : "Connect your billing account to see your services and invoices."}
+        </p>
+        {data.connected ? (
+          <Button asChild variant="outline"><Link href="/my-services">View My Services</Link></Button>
+        ) : (
+          <ConnectAccountButton />
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="p-5 space-y-3">
+      <p className="text-sm text-muted-foreground">
+        We are currently in the process of integrating with our new billing system. Access your account online for now.
+      </p>
+      <Button asChild data-testid="button-online-account">
+        <a href={ACCOUNT_PORTAL_URL} target="_blank" rel="noopener noreferrer">
+          <CreditCard className="w-4 h-4 mr-2" />
+          Access your account
+          <ExternalLink className="w-3.5 h-3.5 ml-2" />
+        </a>
+      </Button>
+    </div>
+  );
+}
 
 function SectionIcon({ icon: Icon, tone }: { icon: any; tone: string }) {
   return (
@@ -811,18 +844,7 @@ export default function SettingsPage() {
             Billing &amp; Invoices
           </h2>
         </div>
-        <div className="p-5 space-y-3">
-          <p className="text-sm text-muted-foreground">
-            We are currently in the process of integrating with our new billing system. Access your account online for now.
-          </p>
-          <Button asChild data-testid="button-online-account">
-            <a href={ACCOUNT_PORTAL_URL} target="_blank" rel="noopener noreferrer">
-              <CreditCard className="w-4 h-4 mr-2" />
-              Access your account
-              <ExternalLink className="w-3.5 h-3.5 ml-2" />
-            </a>
-          </Button>
-        </div>
+        <BillingConnection />
       </section>
 
       <section id="services" className="rounded-xl border border-card-border bg-card overflow-hidden" data-testid="card-service-subscriptions">

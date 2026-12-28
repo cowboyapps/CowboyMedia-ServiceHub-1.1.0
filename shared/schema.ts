@@ -76,6 +76,21 @@ export const users = pgTable("users", {
   whmcsClientIdx: uniqueIndex("users_whmcs_client_id_idx").on(table.whmcsClientId),
 }));
 
+// One row per user's StreamExec connection. The link key is server-only: it lives
+// in its own table so it can never ride along on a user object sent to a browser.
+export const streamexecLinks = pgTable("streamexec_links", {
+  userId: varchar("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
+  linkKey: text("link_key"),
+  linkedAt: timestamp("linked_at"),
+  connectState: text("connect_state"),
+  connectStateExpiresAt: timestamp("connect_state_expires_at"),
+  emailLinkTriedAt: timestamp("email_link_tried_at"),
+  // Set when StreamExec says the customer disconnected on purpose.
+  emailLinkBlocked: boolean("email_link_blocked").notNull().default(false),
+});
+
+export type StreamexecLink = typeof streamexecLinks.$inferSelect;
+
 export const adminSectionPinPreferences = pgTable("admin_section_pin_preferences", {
   userId: varchar("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }),
   enabled: boolean("enabled").notNull().default(false),

@@ -76,6 +76,8 @@ import {
 import { loadBillingSummaryWithInvoiceServices, loadBillingDashboard, invalidateBillingCaches, parseProduct as parseWhmcsProduct, deriveMappedServiceIds, loadOrderableProducts as loadOrderableProductsBilling, loadStoreCatalogue as loadStoreCatalogueBilling, type StoreCurationRow } from "./whmcs-billing";
 import { createBillingCacheInvalidator } from "./billing-cache-invalidation";
 import { createMyServicesHandler } from "./whmcs-services-route";
+import { registerStreamexecRoutes } from "./streamexec-routes";
+import { streamexecStore } from "./streamexec-store";
 import { createListProductDnsHandler, createSetProductDnsHandler } from "./whmcs-product-dns-route";
 import { createAdminBillingHandler } from "./whmcs-admin-billing-route";
 import { createCustomerInvoiceDetailHandler, createAdminInvoiceDetailHandler } from "./whmcs-invoice-detail-route";
@@ -6990,6 +6992,16 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
   };
   app.post("/api/billing/invoices/:invoiceId/pay-link", requireAuth, createCustomerPayLinkHandler(payLinkDeps));
   app.post("/api/billing/pay-all-link", requireAuth, createCustomerPayAllLinkHandler(payLinkDeps));
+
+  registerStreamexecRoutes(app, requireAuth, {
+    store: streamexecStore,
+    getUser: (id) => storage.getUser(id),
+    // One read-only lookup, used only to link an existing WHMCS customer.
+    getWhmcsEmail: async (clientId) => {
+      const found = await getWhmcsClientById(clientId);
+      return found.ok ? (found.client?.email || null) : null;
+    },
+  });
 
   // Customer self-view: load + save the logged-in user's OWN linked WHMCS
   // client's editable contact profile. The client id is ALWAYS derived from the

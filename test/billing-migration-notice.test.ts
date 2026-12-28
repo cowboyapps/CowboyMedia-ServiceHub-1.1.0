@@ -14,10 +14,13 @@ test("My Services and Billing display the StreamExec integration notice with log
   assert.match(notice, /data-testid="link-billing-migration-url"/);
   assert.match(notice, /data-testid="button-billing-migration-portal"/);
 
-  assert.match(myServices, /<BillingMigrationNotice \/>/);
+  // The notice is now the fallback shown until StreamExec is configured.
+  const streamexec = readFileSync("client/src/components/streamexec.tsx", "utf8");
+  assert.match(streamexec, /"unconfigured"\) return <BillingMigrationNotice \/>/);
+  assert.match(myServices, /<MyStreamexecServices \/>/);
   assert.doesNotMatch(myServices, /\/api\/my\/services|\/api\/my\/whmcs-services/);
 
-  assert.match(billing, /<BillingMigrationNotice \/>/);
+  assert.match(billing, /<MyInvoices \/>/);
   assert.doesNotMatch(billing, /WhmcsProfileCard|BillingSummaryView/);
 });
 

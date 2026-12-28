@@ -407,6 +407,13 @@
       "when": 1796643720708,
       "tag": "0057_sleepy_tarantula",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798479766553,
+      "tag": "0058_chemical_bloodstrike",
+      "breakpoints": true
     }
   ]
 }

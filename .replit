@@ -81,6 +81,7 @@ isValidation = true
 [userenv.shared]
 VAPID_PUBLIC_KEY = "BNfZ_OAaS0yfD5vru7huE8kEzAJ981p3RBI05jq53cHz78KUQUoaJ9n4H_dlqQkMBbwuSIvoXlf9uHcXcwKGuKg"
 VITE_VAPID_PUBLIC_KEY = "BNfZ_OAaS0yfD5vru7huE8kEzAJ981p3RBI05jq53cHz78KUQUoaJ9n4H_dlqQkMBbwuSIvoXlf9uHcXcwKGuKg"
+STREAMEXEC_APP_ID = "sha_b81c754dd805f2a2"
 
 [agent]
 integrations = ["sendgrid:1.0.0", "javascript_openai_ai_integrations:2.0.0"]
