@@ -203,6 +203,8 @@ function SubjectKbSuggestions({ subject }: { subject: string }) {
   );
 }
 
+const WHMCS_ENABLED: boolean = false;
+
 export default function TicketsPage() {
   const { user, isAdmin } = useAuth();
   const { toast } = useToast();
@@ -236,13 +238,14 @@ export default function TicketsPage() {
     queryKey: ["/api/ticket-categories"],
   });
 
+  // WHMCS is retired: this section stays off until the old code is removed.
   // Billing & account support tickets mirrored from WHMCS — customer self-view
   // only. Refreshes on view / window focus (no WebSocket). The component
   // hides itself entirely when WHMCS is unconfigured/disabled or the user isn't
   // linked, so native tickets stay the focus for everyone else.
   const { data: whmcsTickets, isLoading: whmcsLoading } = useQuery<WhmcsTicketsListData>({
     queryKey: ["/api/whmcs-tickets"],
-    enabled: !isAdmin,
+    enabled: WHMCS_ENABLED && !isAdmin,
     staleTime: 30_000,
     refetchOnWindowFocus: true,
   });

@@ -8,13 +8,11 @@ import type { StreamexecStore } from "./streamexec-store";
 
 export interface StreamexecDeps {
   store: StreamexecStore;
-  getUser: (id: string) => Promise<{ whmcsClientId?: number | null; whmcsLinkedAt?: Date | null } | undefined>;
   call?: StreamexecCall;
   config?: () => StreamexecConfig | null;
 }
 
 const STATE_TTL_MS = 30 * 60 * 1000;
-const EMAIL_RETRY_MS = 60 * 60 * 1000;
 const SIGN_IN_OFF_MS = 5 * 60 * 1000;
 
 const hasError = (r: StreamexecResponse, code: string) => JSON.stringify(r.data ?? null).includes(code);
@@ -28,41 +26,11 @@ export function registerStreamexecRoutes(app: Express, requireAuth: RequestHandl
 
   const report = (what: string, status: number) => console.error(`[streamexec] ${what} failed (HTTP ${status})`);
 
-  async function linkByEmail(userId: string, cfg: StreamexecConfig): Promise<void> {
-    const row = await store.get(userId);
-    if (row?.linkKey || row?.emailLinkBlocked) return;
-    if (row?.emailLinkTriedAt && Date.now() - row.emailLinkTriedAt.getTime() < EMAIL_RETRY_MS) return;
-    const user = await deps.getUser(userId);
-    if (!user?.whmcsClientId) return;
-    // Never the ServiceHub profile email: signup does not confirm it. Only an
-    // address already stored from a confirmed WHMCS link is used.
-    const email = user.whmcsLinkedAt
-      ? await store.provenWhmcsEmail(userId, user.whmcsClientId, user.whmcsLinkedAt)
-      : null;
-    if (!email) return;
-    const result = await call("/api/connect/link-by-email", {
-      body: { client_id: cfg.appId, client_secret: cfg.appSecret, email },
-    });
-    if (result.status === 200 && typeof result.data?.link_key === "string") {
-      await store.save(userId, {});
-      await store.saveKeyIfNone(userId, result.data.link_key);
-    } else if (result.status === 409) {
-      await store.save(userId, { emailLinkBlocked: true });
-    } else if (result.status === 404) {
-      await store.save(userId, { emailLinkTriedAt: new Date() });
-    } else if (result.status !== 403) {
-      report("link by email", result.status);
-    }
-  }
-
   async function read(req: Request, res: Response, path: string, key: "services" | "invoices") {
     res.set("Cache-Control", "no-store");
     const cfg = config();
     if (!cfg) return res.json({ state: "unconfigured" });
     const userId = req.session.userId!;
-    if (!(await store.get(userId))?.linkKey) {
-      await linkByEmail(userId, cfg).catch(() => report("link by email", 0));
-    }
     const linkKey = (await store.get(userId))?.linkKey;
     if (!linkKey) return res.json({ state: "disconnected" });
     const result = await call(path, { linkKey, appSecret: cfg.appSecret });
@@ -122,7 +90,7 @@ export function registerStreamexecRoutes(app: Express, requireAuth: RequestHandl
       body: { client_id: cfg.appId, client_secret: cfg.appSecret, code },
     });
     if (result.status === 200 && typeof result.data?.link_key === "string") {
-      await store.save(userId, { linkKey: result.data.link_key, linkedAt: new Date(), emailLinkBlocked: false });
+      await store.save(userId, { linkKey: result.data.link_key, linkedAt: new Date() });
       return res.json({ result: "connected" });
     }
     if (result.status === 400) return res.json({ result: "expired" });

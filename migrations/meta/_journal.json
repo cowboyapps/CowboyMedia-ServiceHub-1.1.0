@@ -414,6 +414,13 @@
       "when": 1798479766553,
       "tag": "0058_chemical_bloodstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798480906798,
+      "tag": "0059_wonderful_shooting_star",
+      "breakpoints": true
     }
   ]
 }

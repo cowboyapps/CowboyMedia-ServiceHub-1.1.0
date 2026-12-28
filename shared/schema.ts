@@ -84,9 +84,6 @@ export const streamexecLinks = pgTable("streamexec_links", {
   linkedAt: timestamp("linked_at"),
   connectState: text("connect_state"),
   connectStateExpiresAt: timestamp("connect_state_expires_at"),
-  emailLinkTriedAt: timestamp("email_link_tried_at"),
-  // Set when StreamExec says the customer disconnected on purpose.
-  emailLinkBlocked: boolean("email_link_blocked").notNull().default(false),
 });
 
 export type StreamexecLink = typeof streamexecLinks.$inferSelect;

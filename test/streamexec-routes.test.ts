@@ -6,7 +6,7 @@ import type { StreamexecStore } from "../server/streamexec-store";
 import type { StreamexecCall } from "../server/streamexec";
 import { isSensitiveBodyPath } from "../server/request-log";
 
-async function setup(replies: Record<string, { status: number; data: any }>, options: { row?: any; user?: any; proven?: string | null } = {}) {
+async function setup(replies: Record<string, { status: number; data: any }>, options: { row?: any } = {}) {
   const rows = new Map<string, any>();
   if (options.row) rows.set("u1", { userId: "u1", ...options.row });
   const calls: { path: string; options: any }[] = [];
@@ -14,8 +14,6 @@ async function setup(replies: Record<string, { status: number; data: any }>, opt
     async get(id) { return rows.get(id); },
     async save(id, patch) { rows.set(id, { userId: id, ...rows.get(id), ...patch }); },
     async clearKey(id, key) { if (rows.get(id)?.linkKey === key) rows.get(id).linkKey = null; },
-    async saveKeyIfNone(id, key) { if (!rows.get(id).linkKey) rows.get(id).linkKey = key; },
-    async provenWhmcsEmail() { return options.proven ?? null; },
   };
   const call: StreamexecCall = async (path, opts) => {
     calls.push({ path, options: opts });
@@ -27,7 +25,6 @@ async function setup(replies: Record<string, { status: number; data: any }>, opt
   registerStreamexecRoutes(app, (_req, _res, next) => next(), {
     store, call,
     config: () => ({ appId: "app", appSecret: "topsecret" }),
-    getUser: async () => options.user,
   });
   const server = app.listen(0);
   const port = (server.address() as any).port;
@@ -70,31 +67,12 @@ test("not_linked deletes the key; other 401s keep it", async () => {
   await badSecret.close();
 });
 
-test("only a stored, confirmed email is used to link", async () => {
-  for (const proven of ["proven@example.com", null]) {
-    const t = await setup(
-      { "/api/connect/link-by-email": { status: 200, data: { link_key: "shl_e" } }, "/api/connect/services": services },
-      { user: { whmcsClientId: 5, whmcsLinkedAt: new Date() }, proven },
-    );
-    assert.equal((await t.request("services")).state, proven ? "ok" : "disconnected");
-    if (proven) assert.equal((t.calls[0].options.body as any).email, proven);
-    else assert.equal(t.calls.length, 0);
-    await t.close();
-  }
-});
-
-test("409 and 404 fall back to Connect without retrying, and unlinked users are not sent", async () => {
-  for (const status of [409, 404]) {
-    const t = await setup({ "/api/connect/link-by-email": { status, data: {} } }, { user: { whmcsClientId: 5, whmcsLinkedAt: new Date() }, proven: "a@example.com" });
-    assert.equal((await t.request("services")).state, "disconnected");
-    assert.equal((await t.request("invoices")).state, "disconnected");
-    assert.equal(t.calls.length, 1);
-    await t.close();
-  }
-  const none = await setup({}, { user: {} });
-  assert.equal((await none.request("services")).state, "disconnected");
-  assert.equal(none.calls.length, 0);
-  await none.close();
+test("an unconnected customer is asked to connect and nothing is sent to StreamExec", async () => {
+  const t = await setup({});
+  assert.equal((await t.request("services")).state, "disconnected");
+  assert.equal((await t.request("invoices")).state, "disconnected");
+  assert.equal(t.calls.length, 0);
+  await t.close();
 });
 
 test("sign-in returns a one-time url, handles not_joined, and hides buttons when off", async () => {

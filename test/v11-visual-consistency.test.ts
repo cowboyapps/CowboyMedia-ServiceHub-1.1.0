@@ -50,9 +50,10 @@ test("decorative refinements do not overwrite semantic palette or authored conte
   });
 });
 
-test("historical welcome notice retains its original version and eligibility gates", () => {
+test("one-time account notice asks customers to connect and keeps its eligibility gates", () => {
   const welcome = source("components/welcome-v7-dialog.tsx");
-  assert.match(welcome, /const WELCOME_V7_VERSION = "7\.0"/);
+  assert.match(welcome, /navigate\("\/my-services"\)/);
+  assert.doesNotMatch(welcome, /Online Account\s+System/);
   assert.match(welcome, /WELCOME_V7_CUTOFF/);
   assert.match(welcome, /welcomeV7DismissedAt/);
   assert.match(welcome, /useModalSlot/);

@@ -6995,7 +6995,6 @@ ${newsTranscriptLink(m, process.env.APP_URL)}
 
   registerStreamexecRoutes(app, requireAuth, {
     store: streamexecStore,
-    getUser: (id) => storage.getUser(id),
   });
 
   // Customer self-view: load + save the logged-in user's OWN linked WHMCS

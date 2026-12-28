@@ -16,3 +16,5 @@ WHMCS is no longer in use and must not be re-enabled, polled, or surfaced in Adm
 **How to apply:** The return address is the production domain, so a real connection can only be tested live; the production env file needs the secret separately from Replit Secrets.
 
 The user reconfirmed that WHMCS is not used at all: new StreamExec work must not call it, even for one-off lookups.
+
+Customers connect to StreamExec only through the Connect step. Linking by email from old WHMCS data was removed at the user's direction.
